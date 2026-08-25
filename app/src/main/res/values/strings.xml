@@ -1,0 +1,224 @@
+<resources>
+
+    <!-- ========================= -->
+    <!-- App -->
+    <!-- ========================= -->
+
+    <string name="app_name">Dossierr</string>
+
+
+    <!--navigation-->
+    <string name="home">Home</string>
+    <string name="discover">Discover</string>
+    <string name="portfolio">Portfolio</string>
+    <string name="messages">Messages</string>
+    <string name="profile">Profile</string>
+
+
+    <!-- ========================= -->
+    <!-- Login -->
+    <!-- ========================= -->
+
+    <string name="welcome_back">Welcome Back</string>
+    <string name="build_professional_identity">Build Your Professional Identity</string>
+    <string name="sign_in_continue">Sign in to continue to Dossierr</string>
+
+    <!-- ========================= -->
+    <!-- Register -->
+    <!-- ========================= -->
+
+    <string name="create_professional_identity">Create Your Professional Identity</string>
+    <string name="join_dossierr">Join Dossierr and showcase your skills, projects, and achievements.</string>
+
+    <!-- ========================= -->
+    <!-- Name -->
+    <!-- ========================= -->
+
+    <string name="full_name">Full Name</string>
+    <string name="enter_full_name">Enter your full name</string>
+
+    <!-- ========================= -->
+    <!-- Username -->
+    <!-- ========================= -->
+
+    <string name="username">Username</string>
+    <string name="enter_username">Choose a username</string>
+
+    <!-- ========================= -->
+    <!-- Email -->
+    <!-- ========================= -->
+
+    <string name="email">Email</string>
+    <string name="enter_email">Enter your email</string>
+    <string name="invalid_email">Please enter a valid email address.</string>
+
+    <!-- ========================= -->
+    <!-- Password -->
+    <!-- ========================= -->
+
+    <string name="password">Password</string>
+    <string name="enter_password">Enter your password</string>
+
+    <string name="confirm_password">Confirm Password</string>
+    <string name="enter_confirm_password">Confirm your password</string>
+
+    <string name="forgot_password">Forgot Password?</string>
+
+    <string name="show_password">Show Password</string>
+    <string name="hide_password">Hide Password</string>
+
+    <!-- ========================= -->
+    <!-- Buttons -->
+    <!-- ========================= -->
+
+    <string name="sign_in">Sign In</string>
+    <string name="create_account">Create Account</string>
+
+    <string name="continue_google">Continue with Google</string>
+
+    <string name="cancel">Cancel</string>
+    <string name="continue_text">Continue</string>
+    <string name="loading">Loading...</string>
+
+    <!-- ========================= -->
+    <!-- Footer -->
+    <!-- ========================= -->
+
+    <string name="already_have_account">Already have an account?</string>
+    <string name="dont_have_account">Don\'t have an account?</string>
+
+    <string name="terms_privacy">
+        By continuing you agree to our Terms of Service and Privacy Policy.
+    </string>
+
+    <!-- ========================= -->
+    <!-- Verify Email -->
+    <!-- ========================= -->
+
+    <string name="verify_email">Verify Email</string>
+
+    <string name="verification_sent">
+        Verification email sent successfully.
+    </string>
+
+    <string name="resend_email">
+        Resend Email
+    </string>
+
+    <!-- ========================= -->
+    <!-- Reset Password -->
+    <!-- ========================= -->
+
+    <string name="reset_password">Reset Password</string>
+
+    <string name="send_reset_link">Send Reset Link</string>
+
+    <!-- ========================= -->
+    <!-- Validation -->
+    <!-- ========================= -->
+
+    <string name="field_required">This field is required.</string>
+
+    <string name="password_too_short">
+        Password must be at least 8 characters.
+    </string>
+
+    <string name="password_not_match">
+        Passwords do not match.
+    </string>
+
+    <string name="something_went_wrong">
+        Something went wrong. Please try again.
+    </string>
+
+
+    <!-- ========================= -->
+    <!-- Forgot Password -->
+    <!-- ========================= -->
+
+    <string name="forgot_password_title">Forgot Password</string>
+
+    <string name="forgot_password_description">
+    Enter your registered email address. We\'ll send you a password reset link.
+</string>
+
+    <string name="back_to_login">Back to Login</string>
+
+    <!-- ========================= -->
+    <!-- Success -->
+    <!-- ========================= -->
+
+    <string name="reset_link_sent">
+    Password reset link sent successfully.
+</string>
+
+    <string name="account_created">
+    Account created successfully.
+</string>
+
+    <string name="login_successful">
+    Login successful.
+</string>
+
+    <!-- ========================= -->
+    <!-- Loading -->
+    <!-- ========================= -->
+
+    <string name="creating_account">Creating account...</string>
+
+    <string name="signing_in">Signing in...</string>
+
+    <string name="sending_email">Sending email...</string>
+
+    <!-- ========================= -->
+    <!-- Validation -->
+    <!-- ========================= -->
+
+    <string name="email_required">
+    Email is required.
+</string>
+
+    <string name="password_required">
+    Password is required.
+</string>
+
+    <string name="name_required">
+    Full name is required.
+</string>
+
+    <string name="username_required">
+    Username is required.
+</string>
+
+    <string name="confirm_password_required">
+    Please confirm your password.
+</string>
+
+    <!-- ========================= -->
+    <!-- Reset Password -->
+    <!-- ========================= -->
+
+    <string name="reset_password_description">
+    Create a new password for your account.
+</string>
+
+    <string name="password_updated">
+    Password updated successfully.
+</string>
+
+    <string name="verify_email_description">
+    We\'ve sent a verification link to your email address. Please verify your email before continuing.
+</string>
+
+    <string name="i_verified">
+    I Verified My Email
+</string>
+
+    <string name="verification_successful">
+    Email verified successfully.
+</string>
+
+
+
+
+</resources>

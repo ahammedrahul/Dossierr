@@ -1,0 +1,37 @@
+# Android Studio / IntelliJ
+*.iml
+.idea/
+.gradle/
+
+# Local configuration
+local.properties
+
+# Build files
+build/
+*/build/
+
+# Android build
+captures/
+.externalNativeBuild/
+.cxx/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Environment / secrets
+.env
+.env.*
+secrets.properties
+
+# Signing files
+*.jks
+*.keystore
+
+# Database files / dumps
+*.db
+*.sqlite
+*.sqlite3
+*.sql
+# Generated error/log files
+ksp-error.txt
