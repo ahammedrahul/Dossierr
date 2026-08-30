@@ -1,18 +1,27 @@
 package com.example.dossierr.features.primary.portfolio.sections.education
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,10 +33,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -36,10 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.dossierr.domain.model.Education
 import com.example.dossierr.features.primary.portfolio.components.PortfolioSection
-
-// =============================================================================
-// Dark Aqua Design Tokens
-// =============================================================================
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 private val PureWhite = Color(0xFFFFFFFF)
 private val DarkText = Color(0xFF0F172A)
@@ -51,405 +63,259 @@ private val DarkAquaSecondary = Color(0xFF006494)
 private val DarkAquaAccent = Color(0xFF00A8E8)
 
 private val DarkAquaGradient = Brush.horizontalGradient(
-    colors = listOf(
-        DarkAquaPrimary,
-        DarkAquaSecondary,
-        DarkAquaAccent
-    )
+    colors = listOf(DarkAquaPrimary, DarkAquaSecondary, DarkAquaAccent)
 )
 
-
-// =============================================================================
-// Education Section
-// =============================================================================
+private const val INFINITE_PAGE_COUNT_MULTIPLIER = 1000
+private const val AUTO_SLIDE_DURATION_MS = 3500L
 
 @Composable
 fun EducationSection(
     educationItems: List<Education>,
-
     onAddEducationClick: () -> Unit,
-
     onEducationClick: (Education) -> Unit,
-
     onDocumentClick: (String) -> Unit,
-
-    // NEW
     onUpdateEducationClick: (Education) -> Unit,
-
-    // NEW
     onDeleteEducationClick: (Education) -> Unit,
-
     modifier: Modifier = Modifier,
-
     title: String = "Education"
 ) {
+    val visibleEducationItems = remember(educationItems) {
+        educationItems.filter { it.isVisible }.sortedBy { it.displayOrder }
+    }
 
-    // =================================================
-    // Visible Education
-    // =================================================
+    val itemCount = visibleEducationItems.size
 
-    val visibleEducationItems =
-        educationItems
-            .filter { education ->
-                education.isVisible
+    val initialPage = remember(itemCount) {
+        if (itemCount > 0) (itemCount * INFINITE_PAGE_COUNT_MULTIPLIER) / 2 else 0
+    }
+
+    val pagerState = rememberPagerState(
+        initialPage = initialPage,
+        pageCount = { if (itemCount > 0) itemCount * INFINITE_PAGE_COUNT_MULTIPLIER else 0 }
+    )
+
+    val isPressed by pagerState.interactionSource.collectIsPressedAsState()
+    val isDragged by pagerState.interactionSource.collectIsDraggedAsState()
+
+    var slideProgress by remember { mutableFloatStateOf(0f) }
+
+    // =========================================================================
+    // Bulletproof Auto-Slide Engine using Continuous Snapshot Flow
+    // =========================================================================
+    LaunchedEffect(pagerState, itemCount) {
+        if (itemCount <= 1) return@LaunchedEffect
+
+        // Resets progress smoothly whenever user lands on a new settled page
+        snapshotFlow { pagerState.settledPage }.collectLatest {
+            slideProgress = 0f
+            val stepDelay = 50L
+            val totalSteps = (AUTO_SLIDE_DURATION_MS / stepDelay).toInt()
+
+            var currentStep = 0
+            while (currentStep < totalSteps) {
+                delay(stepDelay)
+
+                val isUserInteracting = isPressed || isDragged || pagerState.isScrollInProgress
+                if (!isUserInteracting) {
+                    currentStep++
+                    slideProgress = currentStep.toFloat() / totalSteps
+                }
             }
-            .sortedBy { education ->
-                education.displayOrder
+
+            // Slide forward only if user is not actively touching/dragging
+            if (!isPressed && !isDragged && !pagerState.isScrollInProgress) {
+                pagerState.animateScrollToPage(
+                    page = pagerState.currentPage + 1,
+                    animationSpec = tween(durationMillis = 700)
+                )
             }
+        }
+    }
 
-
-    // =================================================
-    // Portfolio Section
-    // =================================================
+    val animatedProgress by animateFloatAsState(
+        targetValue = slideProgress,
+        animationSpec = tween(durationMillis = 50, easing = LinearEasing),
+        label = "slideProgress"
+    )
 
     PortfolioSection(
         title = title,
-
-        modifier =
-            modifier.fillMaxWidth(),
-
+        modifier = modifier.fillMaxWidth(),
         action = {
-
             if (visibleEducationItems.isNotEmpty()) {
-
-                TextButton(
-                    onClick =
-                        onAddEducationClick
-                ) {
-
+                TextButton(onClick = onAddEducationClick) {
                     Icon(
-                        imageVector =
-                            Icons.Outlined.Add,
-
-                        contentDescription =
-                            "Add $title",
-
-                        tint =
-                            DarkAquaSecondary
+                        imageVector = Icons.Outlined.Add,
+                        contentDescription = "Add $title",
+                        tint = DarkAquaSecondary
                     )
-
                     Text(
                         text = "Add",
-
-                        color =
-                            DarkAquaSecondary,
-
-                        fontWeight =
-                            FontWeight.SemiBold
+                        color = DarkAquaSecondary,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
         }
     ) {
-
-        // =================================================
-        // EMPTY STATE
-        // =================================================
-
         if (visibleEducationItems.isEmpty()) {
-
-            EducationEmptyState(
-                onAddEducationClick =
-                    onAddEducationClick
-            )
-
+            EducationEmptyState(onAddEducationClick = onAddEducationClick)
         } else {
-
-            // =================================================
-            // EDUCATION CARDS
-            // =================================================
-
             Column(
-                modifier =
-                    Modifier.fillMaxWidth(),
-
-                verticalArrangement =
-                    Arrangement.spacedBy(14.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                HorizontalPager(
+                    state = pagerState,
+                    contentPadding = PaddingValues(0.dp),
+                    pageSpacing = 0.dp,
+                    beyondViewportPageCount = 1,
+                    modifier = Modifier.fillMaxWidth()
+                ) { page ->
+                    val actualIndex = page % itemCount
+                    val education = visibleEducationItems[actualIndex]
 
-                visibleEducationItems.forEach { education ->
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        EducationCard(
+                            education = education,
+                            onClick = { onEducationClick(education) },
+                            onDocumentClick = onDocumentClick,
+                            onUpdateClick = { onUpdateEducationClick(education) },
+                            onDeleteClick = { onDeleteEducationClick(education) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
 
-                    EducationCard(
+                if (itemCount > 1) {
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                        education =
-                            education,
+                    val selectedIndex = pagerState.settledPage % itemCount
 
-                        // -------------------------------------
-                        // Card click
-                        // -------------------------------------
-
-                        onClick = {
-
-                            onEducationClick(
-                                education
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        visibleEducationItems.indices.forEach { index ->
+                            val isSelected = selectedIndex == index
+                            val width by animateDpAsState(
+                                targetValue = if (isSelected) 28.dp else 6.dp,
+                                animationSpec = tween(durationMillis = 300),
+                                label = "indicatorWidth"
                             )
-                        },
 
-                        // -------------------------------------
-                        // Document View
-                        // -------------------------------------
-
-                        onDocumentClick = { documentId ->
-
-                            onDocumentClick(
-                                documentId
-                            )
-                        },
-
-                        // -------------------------------------
-                        // Update
-                        // -------------------------------------
-
-                        onUpdateClick = {
-
-                            onUpdateEducationClick(
-                                education
-                            )
-                        },
-
-                        // -------------------------------------
-                        // Delete
-                        // -------------------------------------
-
-                        onDeleteClick = {
-
-                            onDeleteEducationClick(
-                                education
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(width = width, height = 5.dp)
+                                    .clip(RoundedCornerShape(50.dp))
+                                    .background(Color(0xFFCBD5E1))
+                            ) {
+                                if (isSelected) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxHeight()
+                                            .fillMaxWidth(animatedProgress)
+                                            .clip(RoundedCornerShape(50.dp))
+                                            .background(DarkAquaSecondary)
+                                    )
+                                }
+                            }
                         }
-                    )
+                    }
                 }
             }
         }
     }
 }
 
-
-// =============================================================================
-// Premium Empty Education State
-// =============================================================================
-
 @Composable
 private fun EducationEmptyState(
     onAddEducationClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(
-                RoundedCornerShape(20.dp)
-            )
-            .background(
-                PureWhite
-            )
-            .border(
-                1.dp,
-                LightBorder,
-                RoundedCornerShape(20.dp)
-            )
+            .clip(RoundedCornerShape(20.dp))
+            .background(PureWhite)
+            .border(1.dp, LightBorder, RoundedCornerShape(20.dp))
             .padding(28.dp),
-
-        contentAlignment =
-            Alignment.Center
+        contentAlignment = Alignment.Center
     ) {
-
         Column(
-            horizontalAlignment =
-                Alignment.CenterHorizontally,
-
-            verticalArrangement =
-                Arrangement.Center
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-
-            // =================================================
-            // Icon
-            // =================================================
-
             Box(
                 modifier = Modifier
                     .size(64.dp)
                     .clip(CircleShape)
-                    .background(
-                        Color(0xFFE0F7FA)
-                            .copy(alpha = 0.7f)
-                    ),
-
-                contentAlignment =
-                    Alignment.Center
+                    .background(Color(0xFFE0F7FA).copy(alpha = 0.7f)),
+                contentAlignment = Alignment.Center
             ) {
-
                 Icon(
-                    imageVector =
-                        Icons.Outlined.School,
-
-                    contentDescription =
-                        null,
-
-                    tint =
-                        DarkAquaSecondary,
-
-                    modifier =
-                        Modifier.size(32.dp)
+                    imageVector = Icons.Outlined.School,
+                    contentDescription = null,
+                    tint = DarkAquaSecondary,
+                    modifier = Modifier.size(32.dp)
                 )
             }
 
-
-            Spacer(
-                modifier =
-                    Modifier.height(16.dp)
-            )
-
-
-            // =================================================
-            // Title
-            // =================================================
+            Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text =
-                    "No education details added yet",
-
-                style =
-                    MaterialTheme.typography.titleMedium
-                        .copy(
-                            fontWeight =
-                                FontWeight.Bold,
-
-                            fontSize =
-                                17.sp
-                        ),
-
-                color =
-                    DarkText,
-
-                textAlign =
-                    TextAlign.Center
+                text = "No education details added yet",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp
+                ),
+                color = DarkText,
+                textAlign = TextAlign.Center
             )
 
-
-            Spacer(
-                modifier =
-                    Modifier.height(6.dp)
-            )
-
-
-            // =================================================
-            // Description
-            // =================================================
+            Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text =
-                    "Add your degrees, certifications, and academic accomplishments to highlight your qualifications.",
-
-                style =
-                    MaterialTheme.typography.bodySmall
-                        .copy(
-                            fontSize =
-                                13.sp,
-
-                            lineHeight =
-                                19.sp
-                        ),
-
-                color =
-                    MutedText,
-
-                textAlign =
-                    TextAlign.Center,
-
-                modifier =
-                    Modifier.padding(
-                        horizontal = 8.dp
-                    )
+                text = "Add your degrees, certifications, and academic accomplishments to highlight your qualifications.",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp
+                ),
+                color = MutedText,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 8.dp)
             )
 
-
-            Spacer(
-                modifier =
-                    Modifier.height(20.dp)
-            )
-
-
-            // =================================================
-            // Add Education Button
-            // =================================================
+            Spacer(modifier = Modifier.height(20.dp))
 
             Box(
                 modifier = Modifier
-                    .shadow(
-                        elevation = 10.dp,
-                        shape =
-                            RoundedCornerShape(50.dp),
-                        ambientColor =
-                            DarkAquaPrimary
-                                .copy(alpha = 0.35f),
-                        spotColor =
-                            DarkAquaSecondary
-                                .copy(alpha = 0.45f)
-                    )
-                    .clip(
-                        RoundedCornerShape(50.dp)
-                    )
-                    .background(
-                        DarkAquaGradient
-                    )
-                    .clickable {
-                        onAddEducationClick()
-                    }
-                    .padding(
-                        horizontal = 24.dp,
-                        vertical = 12.dp
-                    ),
-
-                contentAlignment =
-                    Alignment.Center
+                    .clip(RoundedCornerShape(50.dp))
+                    .background(DarkAquaGradient)
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
+                contentAlignment = Alignment.Center
             ) {
-
                 Row(
-                    verticalAlignment =
-                        Alignment.CenterVertically,
-
-                    horizontalArrangement =
-                        Arrangement.Center
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
                 ) {
-
                     Icon(
-                        imageVector =
-                            Icons.Default.Add,
-
-                        contentDescription =
-                            "Add Education",
-
-                        tint =
-                            PureWhite,
-
-                        modifier =
-                            Modifier.size(18.dp)
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Add Education",
+                        tint = PureWhite,
+                        modifier = Modifier.size(18.dp)
                     )
 
-                    Spacer(
-                        modifier =
-                            Modifier.width(8.dp)
-                    )
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     Text(
-                        text =
-                            "Add Education",
-
-                        style =
-                            MaterialTheme.typography
-                                .labelLarge
-                                .copy(
-                                    fontWeight =
-                                        FontWeight.Bold,
-
-                                    fontSize =
-                                        14.sp
-                                ),
-
-                        color =
-                            PureWhite
+                        text = "Add Education",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        ),
+                        color = PureWhite
                     )
                 }
             }

@@ -1,15 +1,20 @@
 package com.example.dossierr.features.primary.portfolio.navigation
 
+import androidx.compose.runtime.remember
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+
 import com.example.dossierr.features.primary.portfolio.PortfolioScreen
+import com.example.dossierr.features.primary.portfolio.PortfolioViewModel
 import com.example.dossierr.features.primary.portfolio.create.CreatePortfolioScreen
 import com.example.dossierr.features.primary.portfolio.edit.EditPortfolioScreen
 import com.example.dossierr.features.primary.portfolio.sections.education.create.CreateEducationScreen
 import com.example.dossierr.features.primary.portfolio.sections.work.create.CreateWorkScreen
+
 
 fun NavGraphBuilder.portfolioNavGraph(
     navController: NavHostController
@@ -36,6 +41,7 @@ fun NavGraphBuilder.portfolioNavGraph(
                 )
             },
 
+
             // =================================================
             // Add Work
             // =================================================
@@ -43,11 +49,33 @@ fun NavGraphBuilder.portfolioNavGraph(
             onAddWorkClick = { portfolioId ->
 
                 navController.navigate(
+
                     PortfolioRoutes.createWork(
                         portfolioId = portfolioId
                     )
                 )
             },
+
+
+            // =================================================
+            // Update Work / Project
+            // =================================================
+
+            onUpdateWorkClick = { workItem ->
+
+                navController.navigate(
+
+                    PortfolioRoutes.editWork(
+
+                        portfolioId =
+                            workItem.portfolioId,
+
+                        workItemId =
+                            workItem.id
+                    )
+                )
+            },
+
 
             // =================================================
             // Add Education
@@ -56,11 +84,13 @@ fun NavGraphBuilder.portfolioNavGraph(
             onAddEducationClick = { portfolioId ->
 
                 navController.navigate(
+
                     PortfolioRoutes.createEducation(
                         portfolioId = portfolioId
                     )
                 )
             },
+
 
             // =================================================
             // Document Preview
@@ -69,11 +99,13 @@ fun NavGraphBuilder.portfolioNavGraph(
             onDocumentClick = { documentId ->
 
                 navController.navigate(
+
                     PortfolioRoutes.documentPreview(
                         documentId = documentId
                     )
                 )
             },
+
 
             // =================================================
             // Update Education
@@ -82,12 +114,18 @@ fun NavGraphBuilder.portfolioNavGraph(
             onUpdateEducationClick = { education ->
 
                 navController.navigate(
+
                     PortfolioRoutes.editEducation(
-                        portfolioId = education.portfolioId,
-                        educationId = education.id
+
+                        portfolioId =
+                            education.portfolioId,
+
+                        educationId =
+                            education.id
                     )
                 )
             },
+
 
             // =================================================
             // Delete Education
@@ -95,7 +133,13 @@ fun NavGraphBuilder.portfolioNavGraph(
 
             onDeleteEducationClick = { education ->
 
-                // Delete will be connected next.
+                /*
+                 * Education deletion is handled
+                 * through the existing global delete
+                 * confirmation flow.
+                 *
+                 * No navigation is required here.
+                 */
             }
         )
     }
@@ -119,8 +163,10 @@ fun NavGraphBuilder.portfolioNavGraph(
             onPortfolioCreated = { portfolio ->
 
                 navController.navigate(
+
                     PortfolioRoutes.edit(
-                        portfolioId = portfolio.id
+                        portfolioId =
+                            portfolio.id
                     )
                 )
             }
@@ -133,20 +179,30 @@ fun NavGraphBuilder.portfolioNavGraph(
     // =================================================
 
     composable(
-        route = PortfolioRoutes.EDIT,
 
-        arguments = listOf(
+        route =
+            PortfolioRoutes.EDIT,
 
-            navArgument(
-                "portfolioId"
-            ) {
+        arguments =
+            listOf(
 
-                type = NavType.StringType
-            }
-        )
+                navArgument(
+                    "portfolioId"
+                ) {
+
+                    type =
+                        NavType.StringType
+                }
+            )
+
     ) { backStackEntry ->
 
+        // ---------------------------------------------
+        // Portfolio ID
+        // ---------------------------------------------
+
         val portfolioId =
+
             backStackEntry
                 .arguments
                 ?.getString(
@@ -154,9 +210,15 @@ fun NavGraphBuilder.portfolioNavGraph(
                 )
                 .orEmpty()
 
+
+        // ---------------------------------------------
+        // Edit Portfolio Screen
+        // ---------------------------------------------
+
         EditPortfolioScreen(
 
-            portfolioId = portfolioId,
+            portfolioId =
+                portfolioId,
 
             onBackClick = {
 
@@ -171,25 +233,37 @@ fun NavGraphBuilder.portfolioNavGraph(
     }
 
 
+
     // =================================================
-    // Create Work
-    // =================================================
+// Create Work
+// =================================================
 
     composable(
-        route = PortfolioRoutes.CREATE_WORK,
 
-        arguments = listOf(
+        route =
+            PortfolioRoutes.CREATE_WORK,
 
-            navArgument(
-                "portfolioId"
-            ) {
+        arguments =
+            listOf(
 
-                type = NavType.StringType
-            }
-        )
+                navArgument(
+                    "portfolioId"
+                ) {
+
+                    type =
+                        NavType.StringType
+                }
+            )
+
     ) { backStackEntry ->
 
+
+        // ---------------------------------------------
+        // Portfolio ID
+        // ---------------------------------------------
+
         val portfolioId =
+
             backStackEntry
                 .arguments
                 ?.getString(
@@ -197,17 +271,75 @@ fun NavGraphBuilder.portfolioNavGraph(
                 )
                 .orEmpty()
 
+
+        // ---------------------------------------------
+        // Existing Portfolio ViewModel
+        //
+        // IMPORTANT:
+        // We get the ViewModel belonging to the
+        // Portfolio MAIN destination.
+        //
+        // We do NOT create a new PortfolioViewModel.
+        // ---------------------------------------------
+
+        val portfolioBackStackEntry = remember(
+            backStackEntry
+        ) {
+            navController.getBackStackEntry(
+                route = PortfolioRoutes.MAIN
+            )
+
+        }
+
+
+        val portfolioViewModel:
+                PortfolioViewModel =
+
+            hiltViewModel(
+                portfolioBackStackEntry
+            )
+
+
+        // ---------------------------------------------
+        // Create Work Screen
+        // ---------------------------------------------
+
         CreateWorkScreen(
 
-            portfolioId = portfolioId,
+            portfolioId =
+                portfolioId,
+
+            // CREATE MODE
+            workItem =
+                null,
+
+            workItemId =
+                null,
+
+
+            // -----------------------------------------
+            // Back
+            // -----------------------------------------
 
             onBackClick = {
 
                 navController.popBackStack()
             },
 
-            onWorkCreated = {
 
+            // -----------------------------------------
+            // Work Saved
+            // -----------------------------------------
+
+            onWorkSaved = {
+
+                // Refresh ONLY the work/project list.
+                portfolioViewModel.refreshWork(
+                    portfolioId =
+                        portfolioId
+                )
+
+                // Return to Portfolio.
                 navController.popBackStack()
             }
         )
@@ -215,24 +347,52 @@ fun NavGraphBuilder.portfolioNavGraph(
 
 
     // =================================================
-    // Create Education
-    // =================================================
+// Edit Work / Project
+// =================================================
 
     composable(
-        route = PortfolioRoutes.CREATE_EDUCATION,
 
-        arguments = listOf(
+        route =
+            PortfolioRoutes.EDIT_WORK,
 
-            navArgument(
-                "portfolioId"
-            ) {
+        arguments =
+            listOf(
 
-                type = NavType.StringType
-            }
-        )
+                // -----------------------------------------
+                // Portfolio ID
+                // -----------------------------------------
+
+                navArgument(
+                    "portfolioId"
+                ) {
+
+                    type =
+                        NavType.StringType
+                },
+
+
+                // -----------------------------------------
+                // Work Item ID
+                // -----------------------------------------
+
+                navArgument(
+                    "workItemId"
+                ) {
+
+                    type =
+                        NavType.StringType
+                }
+            )
+
     ) { backStackEntry ->
 
+
+        // ---------------------------------------------
+        // Portfolio ID
+        // ---------------------------------------------
+
         val portfolioId =
+
             backStackEntry
                 .arguments
                 ?.getString(
@@ -240,12 +400,144 @@ fun NavGraphBuilder.portfolioNavGraph(
                 )
                 .orEmpty()
 
+
+        // ---------------------------------------------
+        // Work Item ID
+        // ---------------------------------------------
+
+        val workItemId =
+
+            backStackEntry
+                .arguments
+                ?.getString(
+                    "workItemId"
+                )
+                .orEmpty()
+
+
+        // ---------------------------------------------
+        // Existing Portfolio ViewModel
+        // ---------------------------------------------
+
+        val portfolioBackStackEntry = remember {
+            navController.getBackStackEntry(
+                PortfolioRoutes.MAIN
+            )
+        }
+
+
+        val portfolioViewModel:
+                PortfolioViewModel =
+
+            hiltViewModel(
+                portfolioBackStackEntry
+            )
+
+
+        // ---------------------------------------------
+        // Create Work Screen
+        //
+        // SAME SCREEN
+        //
+        // workItemId != null
+        // = EDIT MODE
+        // ---------------------------------------------
+
+        CreateWorkScreen(
+
+            portfolioId =
+                portfolioId,
+
+            // WorkItem itself is loaded by
+            // CreateWorkViewModel using workItemId.
+            workItem =
+                null,
+
+            workItemId =
+                workItemId,
+
+
+            // -----------------------------------------
+            // Back
+            // -----------------------------------------
+
+            onBackClick = {
+
+                navController.popBackStack()
+            },
+
+
+            // -----------------------------------------
+            // Work Updated
+            // -----------------------------------------
+
+            onWorkSaved = {
+
+                // Refresh ONLY projects.
+                portfolioViewModel.refreshWork(
+                    portfolioId =
+                        portfolioId
+                )
+
+                // Return to Portfolio.
+                navController.popBackStack()
+            }
+        )
+    }
+
+    // =================================================
+    // Create Education
+    // =================================================
+
+    composable(
+
+        route =
+            PortfolioRoutes.CREATE_EDUCATION,
+
+        arguments =
+            listOf(
+
+                navArgument(
+                    "portfolioId"
+                ) {
+
+                    type =
+                        NavType.StringType
+                }
+            )
+
+    ) { backStackEntry ->
+
+
+        // ---------------------------------------------
+        // Portfolio ID
+        // ---------------------------------------------
+
+        val portfolioId =
+
+            backStackEntry
+                .arguments
+                ?.getString(
+                    "portfolioId"
+                )
+                .orEmpty()
+
+
+        // ---------------------------------------------
+        // SAME CREATE EDUCATION SCREEN
+        //
+        // CREATE MODE
+        //
+        // educationId = null
+        // ---------------------------------------------
+
         CreateEducationScreen(
 
-            portfolioId = portfolioId,
+            portfolioId =
+                portfolioId,
 
-            // Create mode
-            educationId = null,
+            educationId =
+                null,
 
             onBackClick = {
 
@@ -265,31 +557,48 @@ fun NavGraphBuilder.portfolioNavGraph(
     // =================================================
 
     composable(
-        route = PortfolioRoutes.EDIT_EDUCATION,
 
-        arguments = listOf(
+        route =
+            PortfolioRoutes.EDIT_EDUCATION,
 
-            navArgument(
-                "portfolioId"
-            ) {
+        arguments =
+            listOf(
 
-                type = NavType.StringType
-            },
+                // -----------------------------------------
+                // Portfolio ID
+                // -----------------------------------------
 
-            navArgument(
-                "educationId"
-            ) {
+                navArgument(
+                    "portfolioId"
+                ) {
 
-                type = NavType.StringType
-            }
-        )
+                    type =
+                        NavType.StringType
+                },
+
+
+                // -----------------------------------------
+                // Education ID
+                // -----------------------------------------
+
+                navArgument(
+                    "educationId"
+                ) {
+
+                    type =
+                        NavType.StringType
+                }
+            )
+
     ) { backStackEntry ->
+
 
         // ---------------------------------------------
         // Portfolio ID
         // ---------------------------------------------
 
         val portfolioId =
+
             backStackEntry
                 .arguments
                 ?.getString(
@@ -303,6 +612,7 @@ fun NavGraphBuilder.portfolioNavGraph(
         // ---------------------------------------------
 
         val educationId =
+
             backStackEntry
                 .arguments
                 ?.getString(
@@ -312,17 +622,21 @@ fun NavGraphBuilder.portfolioNavGraph(
 
 
         // ---------------------------------------------
-        // SAME Create Education Screen
+        // SAME CREATE EDUCATION SCREEN
         //
-        // educationId != null
-        // = UPDATE MODE
+        // EDIT MODE
+        //
+        // educationId contains the existing
+        // Education record ID.
         // ---------------------------------------------
 
         CreateEducationScreen(
 
-            portfolioId = portfolioId,
+            portfolioId =
+                portfolioId,
 
-            educationId = educationId,
+            educationId =
+                educationId,
 
             onBackClick = {
 
@@ -341,6 +655,43 @@ fun NavGraphBuilder.portfolioNavGraph(
     // Document Preview
     // =================================================
 
-    // Keep your existing Document Preview destination
-    // here when the preview screen is connected.
+    /*
+     * Keep your existing Document Preview
+     * destination here when the preview screen
+     * is connected.
+     *
+     * Example:
+     *
+     * composable(
+     *
+     *     route =
+     *         PortfolioRoutes.DOCUMENT_PREVIEW,
+     *
+     *     arguments =
+     *         listOf(
+     *
+     *             navArgument(
+     *                 "documentId"
+     *             ) {
+     *
+     *                 type =
+     *                     NavType.StringType
+     *             }
+     *         )
+     *
+     * ) { backStackEntry ->
+     *
+     *     val documentId =
+     *         backStackEntry
+     *             .arguments
+     *             ?.getString(
+     *                 "documentId"
+     *             )
+     *             .orEmpty()
+     *
+     *     // DocumentPreviewScreen(
+     *     //     documentId = documentId
+     *     // )
+     * }
+     */
 }

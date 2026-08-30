@@ -9,7 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,8 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,9 +45,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dossierr.domain.model.Education
 import com.example.dossierr.domain.model.Portfolio
@@ -60,9 +54,12 @@ import com.example.dossierr.domain.model.WorkItem
 import com.example.dossierr.features.primary.portfolio.components.PortfolioHeader
 import com.example.dossierr.features.primary.portfolio.components.PortfolioHeaderUiState
 import com.example.dossierr.features.primary.portfolio.components.PortfolioScoreCard
-import com.example.dossierr.features.primary.portfolio.navigation.PortfolioRoutes
 import com.example.dossierr.features.primary.portfolio.sections.education.EducationSection
 import com.example.dossierr.features.primary.portfolio.sections.work.WorkSection
+import com.example.dossierr.features.primary.shared.media.ImageAction
+import com.example.dossierr.features.primary.shared.media.ImageCropType
+import com.example.dossierr.features.primary.shared.media.rememberImageCropper
+import com.example.dossierr.features.primary.shared.media.rememberImagePicker
 
 // =====================================================
 // Portfolio Screen
@@ -85,11 +82,16 @@ fun PortfolioScreen(
     // =================================================
     // Navigation
     // =================================================
+
     onAddWorkClick: (String) -> Unit = {},
 
     onAddEducationClick: (String) -> Unit = {},
 
     onWorkItemClick: (WorkItem) -> Unit = {},
+
+    onUpdateWorkClick: (WorkItem) -> Unit = {},
+
+    onDeleteWorkClick: (WorkItem) -> Unit = {},
 
 // =================================================
 // Education
@@ -145,9 +147,6 @@ fun PortfolioScreen(
 // Education Delete Confirmation
 // =================================================
 
-    var educationToDelete by remember {
-        mutableStateOf<Education?>(null)
-    }
 
 
     // =================================================
@@ -157,61 +156,82 @@ fun PortfolioScreen(
     val context =
         LocalContext.current
 
+    // =================================================
+// Image Crop State
+// =================================================
+
+
+    var pendingImageType by remember {
+        mutableStateOf<ImageCropType?>(null)
+    }
+
+
+
 
     // =================================================
-    // Cover Image Picker
-    // =================================================
+// Image Cropper
+// =================================================
 
-    val coverImagePicker =
-        rememberLauncherForActivityResult(
-            contract =
-                ActivityResultContracts.GetContent()
-        ) { uri: Uri? ->
+    val imageCropper =
+        rememberImageCropper(
+            context = context,
 
-            if (uri != null) {
+            onCropCompleted = { croppedUri ->
 
-                /*
-                 * For now we only verify that the
-                 * image picker returns a URI.
-                 *
-                 * Supabase Storage upload will be
-                 * implemented next.
-                 */
+                when (pendingImageType) {
+
+                    ImageCropType.COVER -> {
+
+                        viewModel.uploadCoverImage(
+                            croppedUri
+                        )
+                    }
+
+                    ImageCropType.PROFILE -> {
+
+                        viewModel.uploadProfileImage(
+                            croppedUri
+                        )
+                    }
+
+                    null -> {
+                        // No active crop operation.
+                    }
+                }
+
+                pendingImageType = null
+            },
+
+            onCropCancelled = {
+
+                pendingImageType = null
+            },
+
+            onCropError = { error ->
+
+                pendingImageType = null
 
                 println(
-                    "PORTFOLIO_IMAGE_DEBUG: Cover image selected = $uri"
+                    "PORTFOLIO_IMAGE_DEBUG: ${error.message}"
+                )
+            }
+        )
+//img picker
+
+    val imagePicker =
+        rememberImagePicker { selectedUri ->
+
+            val cropType =
+                pendingImageType
+
+            if (cropType != null) {
+
+                imageCropper(
+                    selectedUri,
+                    cropType
                 )
             }
         }
-
-
-    // =================================================
-    // Profile Image Picker
-    // =================================================
-
-    val profileImagePicker =
-        rememberLauncherForActivityResult(
-            contract =
-                ActivityResultContracts.GetContent()
-        ) { uri: Uri? ->
-
-            if (uri != null) {
-
-                /*
-                 * For now we only verify that the
-                 * image picker returns a URI.
-                 *
-                 * Supabase Storage upload will be
-                 * implemented next.
-                 */
-
-                println(
-                    "PORTFOLIO_IMAGE_DEBUG: Profile image selected = $uri"
-                )
-            }
-        }
-
-
     // =================================================
     // Screen State
     // =================================================
@@ -269,6 +289,8 @@ fun PortfolioScreen(
 
                 portfolio =
                     portfolio,
+                isOwner =
+                    user.id == portfolio.userId,
 
                 visibleSections =
                     uiState.visibleSections,
@@ -295,12 +317,12 @@ fun PortfolioScreen(
                 // =========================================
                 // Edit Cover Image
                 // =========================================
-
                 onEditCoverClick = {
 
-                    coverImagePicker.launch(
-                        "image/*"
-                    )
+                    pendingImageType =
+                        ImageCropType.COVER
+
+                    imagePicker()
                 },
 
 
@@ -310,9 +332,10 @@ fun PortfolioScreen(
 
                 onEditProfileClick = {
 
-                    profileImagePicker.launch(
-                        "image/*"
-                    )
+                    pendingImageType =
+                        ImageCropType.PROFILE
+
+                    imagePicker()
                 },
 
 
@@ -356,7 +379,9 @@ fun PortfolioScreen(
 
                 onDeleteEducationClick = { education ->
 
-                    educationToDelete = education
+                    viewModel.deleteEducation(
+                        educationId = education.id
+                    )
                 },
 
 
@@ -397,22 +422,52 @@ fun PortfolioScreen(
                     )
                 },
 
-                onExternalLinkClick = { workItem ->
 
-                    openExternalUrl(
-                        url = workItem.workLink,
-                        onOpen = { uri ->
 
-                            context.startActivity(
-                                Intent(
-                                    Intent.ACTION_VIEW,
-                                    uri
+                    // =================================================
+                    // Existing External Link
+                    // =================================================
+
+                    onExternalLinkClick = { workItem ->
+
+                        openExternalUrl(
+                            url = workItem.workLink,
+
+                            onOpen = { uri ->
+
+                                context.startActivity(
+                                    Intent(
+                                        Intent.ACTION_VIEW,
+                                        uri
+                                    )
                                 )
-                            )
-                        }
+                            }
+                        )
+                    },
+
+                    // =================================================
+                    // Update Work / Project
+                    // =================================================
+
+                onUpdateWorkClick = { workItem ->
+
+                    onUpdateWorkClick(
+                        workItem
+                    )
+                },
+
+                    // =================================================
+                    // Delete Work / Project
+                    // =================================================
+
+                onDeleteWorkClick = { workItem ->
+
+                    viewModel.deleteWork(
+                        workItemId = workItem.id
                     )
                 }
             )
+
         }
     }
 }
@@ -428,6 +483,7 @@ private fun PortfolioContent(
     user: User,
 
     portfolio: Portfolio,
+    isOwner: Boolean,
 
     visibleSections:
     List<PortfolioSectionType>,
@@ -467,6 +523,12 @@ private fun PortfolioContent(
 // =================================================
 
     onWorkItemClick:
+        (WorkItem) -> Unit,
+
+    onUpdateWorkClick:
+        (WorkItem) -> Unit,
+
+    onDeleteWorkClick:
         (WorkItem) -> Unit,
 
     onLikeClick:
@@ -582,26 +644,47 @@ private fun PortfolioContent(
                     headerUiState,
 
                 // -----------------------------------------
-                // Cover Image
-                // -----------------------------------------
+// Cover Image
+// -----------------------------------------
 
-                onEditCoverClick =
-                    onEditCoverClick,
+                onCoverAction = { action ->
 
-                // -----------------------------------------
-                // Profile Image
-                // -----------------------------------------
+                    when (action) {
 
-                onEditProfileClick =
-                    onEditProfileClick,
+                        ImageAction.CHANGE -> {
+                            onEditCoverClick()
+                        }
 
-                // -----------------------------------------
-                // Portfolio Level
-                // -----------------------------------------
+                        ImageAction.REMOVE -> {
+                            // Remove functionality will be added later.
+                        }
+                    }
+                },
+
+// -----------------------------------------
+// Profile Image
+// -----------------------------------------
+
+                onProfileAction = { action ->
+
+                    when (action) {
+
+                        ImageAction.CHANGE -> {
+                            onEditProfileClick()
+                        }
+
+                        ImageAction.REMOVE -> {
+                            // Remove functionality will be added later.
+                        }
+                    }
+                },
+
+// -----------------------------------------
+// Portfolio Level
+// -----------------------------------------
 
                 onPortfolioLevelClick =
-                    onPortfolioScoreClick
-            )
+                    onPortfolioScoreClick)
         }
 
 
@@ -663,6 +746,8 @@ private fun PortfolioContent(
 
                                 workItems =
                                     workItems,
+                                isOwner =
+                                    isOwner,
 
                                 onAddWorkClick = {
 
@@ -679,9 +764,15 @@ private fun PortfolioContent(
 
                                 onRepositoryClick =
                                     onRepositoryClick,
+                                onUpdateWorkClick =
+                                    onUpdateWorkClick,
+
+                                onDeleteWorkClick =
+                                    onDeleteWorkClick,
 
                                 onExternalLinkClick =
                                     onExternalLinkClick
+
                             )
                         }
                     }
@@ -704,6 +795,8 @@ private fun PortfolioContent(
                             WorkSection(
                                 title = sectionType.displayName,
                                 workItems = workItems,
+                                isOwner =
+                                    isOwner,
 
                                 onAddWorkClick = {
                                     onAddWorkClick(
@@ -714,7 +807,36 @@ private fun PortfolioContent(
                                 onWorkItemClick = onWorkItemClick,
                                 onLikeClick = onLikeClick,
                                 onRepositoryClick = onRepositoryClick,
-                                onExternalLinkClick = onExternalLinkClick
+
+                                onExternalLinkClick = onExternalLinkClick,
+
+// =================================================
+// Update Work
+// =================================================
+
+                                onUpdateWorkClick = { workItem ->
+
+                                    onUpdateWorkClick(
+                                        workItem
+                                    )
+                                },
+
+
+
+// =================================================
+// Delete Work
+// =================================================
+
+                                onDeleteWorkClick = { workItem ->
+
+                                    onDeleteWorkClick(
+                                        workItem
+                                    )
+                                }
+
+
+
+
                             )
                         }
                     }
@@ -760,7 +882,7 @@ private fun PortfolioContent(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
+                                .padding(horizontal = 8.dp)
                         ) {
 
                             EducationSection(

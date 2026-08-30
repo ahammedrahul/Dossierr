@@ -17,6 +17,7 @@ import com.example.dossierr.domain.model.WorkItemType
  * - Current user's profile data
  * - User's actual portfolio data
  * - User's education data
+ * - User's professional work/project data
  * - Current user's profession
  * - Profession-based recommendations
  * - Selected portfolio section
@@ -36,6 +37,7 @@ data class PortfolioUiState(
 
     val isCreatingPortfolio: Boolean = false,
 
+
     // =================================================
     // User Data
     // =================================================
@@ -49,6 +51,7 @@ data class PortfolioUiState(
      */
     val user: User? = null,
 
+
     // =================================================
     // Portfolio Data
     // =================================================
@@ -57,6 +60,7 @@ data class PortfolioUiState(
      * User's actual portfolio.
      */
     val portfolio: Portfolio? = null,
+
 
     // =================================================
     // Education Data
@@ -70,7 +74,31 @@ data class PortfolioUiState(
      * because it has its own repository and
      * database records.
      */
-    val educationItems: List<Education> = emptyList(),
+    val educationItems: List<Education> =
+        emptyList(),
+
+
+    // =================================================
+    // Work / Project Data
+    // =================================================
+
+    /**
+     * Work and project entries belonging to the
+     * current user's portfolio.
+     *
+     * Work is kept separately from Portfolio because
+     * it has its own repository and database records.
+     *
+     * This is the UI source of truth for:
+     *
+     * - Projects
+     * - Engineering work
+     * - Software projects
+     * - Other professional work
+     */
+    val workItems: List<WorkItem> =
+        emptyList(),
+
 
     // =================================================
     // Current Profession
@@ -78,23 +106,29 @@ data class PortfolioUiState(
 
     val currentProfession: Profession? = null,
 
+
     // =================================================
     // Profession Recommendation
     // =================================================
 
     val categoryPreference: CategoryPreference? = null,
 
+
     // =================================================
     // Selected Section
     // =================================================
 
-    val selectedSection: PortfolioSectionType? = null,
+    val selectedSection:
+    PortfolioSectionType? = null,
+
 
     // =================================================
     // Work Item Filter
     // =================================================
 
-    val selectedWorkItemType: WorkItemType? = null,
+    val selectedWorkItemType:
+    WorkItemType? = null,
+
 
     // =================================================
     // Messages
@@ -105,6 +139,7 @@ data class PortfolioUiState(
     val successMessage: String? = null
 
 ) {
+
 
     // =================================================
     // Portfolio Sections
@@ -119,10 +154,13 @@ data class PortfolioUiState(
      * 1. User's actual customized enabled sections.
      * 2. Profession template recommendations.
      */
-    val visibleSections: List<PortfolioSectionType>
+    val visibleSections:
+            List<PortfolioSectionType>
         get() {
 
-            val currentPortfolio = portfolio
+            val currentPortfolio =
+                portfolio
+
 
             if (
                 currentPortfolio != null &&
@@ -133,10 +171,12 @@ data class PortfolioUiState(
                     .getOrderedSections()
             }
 
+
             return categoryPreference
                 ?.recommendedSections
                 .orEmpty()
         }
+
 
     // =================================================
     // Work Items
@@ -145,14 +185,34 @@ data class PortfolioUiState(
     /**
      * Returns all visible work items belonging
      * to the current portfolio.
+     *
+     * Work items are taken from the UI state
+     * because WorkRepository is responsible for
+     * loading and managing them separately from
+     * the Portfolio entity.
      */
-    val visibleWorkItems: List<WorkItem>
+    val visibleWorkItems:
+            List<WorkItem>
         get() {
 
-            return portfolio
-                ?.getVisibleWorkItems()
-                .orEmpty()
+            return workItems
+                .filter { workItem ->
+
+                    workItem.isPublic
+                }
+                .sortedWith(
+
+                    compareByDescending<WorkItem> {
+
+                        it.isPinned
+
+                    }.thenBy {
+
+                        it.displayOrder
+                    }
+                )
         }
+
 
     /**
      * Returns work items filtered by the currently
@@ -161,22 +221,30 @@ data class PortfolioUiState(
      * When no work type is selected,
      * all visible work items are returned.
      */
-    val filteredWorkItems: List<WorkItem>
+    val filteredWorkItems:
+            List<WorkItem>
         get() {
 
             val selectedType =
                 selectedWorkItemType
 
-            if (selectedType == null) {
+
+            if (
+                selectedType == null
+            ) {
 
                 return visibleWorkItems
             }
 
-            return visibleWorkItems.filter { workItem ->
 
-                workItem.workType == selectedType
-            }
+            return visibleWorkItems
+                .filter { workItem ->
+
+                    workItem.workType ==
+                            selectedType
+                }
         }
+
 
     // =================================================
     // Education
@@ -186,17 +254,21 @@ data class PortfolioUiState(
      * Returns only education entries that should
      * currently be visible on the portfolio.
      */
-    val visibleEducationItems: List<Education>
+    val visibleEducationItems:
+            List<Education>
         get() {
 
             return educationItems
                 .filter { education ->
+
                     education.isVisible
                 }
                 .sortedBy { education ->
+
                     education.displayOrder
                 }
         }
+
 
     /**
      * Returns true when the portfolio has
@@ -205,8 +277,10 @@ data class PortfolioUiState(
     val hasNoEducation: Boolean
         get() {
 
-            return visibleEducationItems.isEmpty()
+            return visibleEducationItems
+                .isEmpty()
         }
+
 
     // =================================================
     // Recommended Work Types
@@ -216,13 +290,15 @@ data class PortfolioUiState(
      * Returns work item types recommended for
      * the current user's profession.
      */
-    val recommendedWorkItemTypes: List<WorkItemType>
+    val recommendedWorkItemTypes:
+            List<WorkItemType>
         get() {
 
             return categoryPreference
                 ?.recommendedWorkItemTypes
                 .orEmpty()
         }
+
 
     // =================================================
     // Suggested Skills
@@ -234,13 +310,15 @@ data class PortfolioUiState(
      *
      * These are recommendations only.
      */
-    val suggestedSkills: List<String>
+    val suggestedSkills:
+            List<String>
         get() {
 
             return categoryPreference
                 ?.suggestedSkills
                 .orEmpty()
         }
+
 
     // =================================================
     // Portfolio Status
@@ -256,6 +334,7 @@ data class PortfolioUiState(
             return portfolio != null
         }
 
+
     /**
      * Returns true when the current portfolio
      * contains no visible work items.
@@ -263,8 +342,10 @@ data class PortfolioUiState(
     val hasNoWorkItems: Boolean
         get() {
 
-            return visibleWorkItems.isEmpty()
+            return visibleWorkItems
+                .isEmpty()
         }
+
 
     /**
      * Returns the normalized portfolio score.
@@ -279,6 +360,7 @@ data class PortfolioUiState(
                 ?: 0
         }
 
+
     // =================================================
     // Profession Status
     // =================================================
@@ -292,6 +374,7 @@ data class PortfolioUiState(
 
             return currentProfession != null
         }
+
 
     /**
      * Returns true when profession-based

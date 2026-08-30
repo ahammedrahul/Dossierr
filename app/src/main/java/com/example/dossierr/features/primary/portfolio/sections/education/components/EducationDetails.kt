@@ -6,15 +6,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.StackedBarChart
 import androidx.compose.material3.Icon
@@ -32,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.dossierr.domain.model.Education
 
-
 // ============================================================
 // COLORS
 // ============================================================
@@ -43,7 +43,6 @@ private val Aqua = Color(0xFF007C8A)
 private val AquaLight = Color(0xFFE8F7F9)
 private val DividerColor = Color(0xFFD4DDE2)
 
-
 // ============================================================
 // EDUCATION DETAILS
 // ============================================================
@@ -53,438 +52,238 @@ fun EducationDetails(
     education: Education,
     modifier: Modifier = Modifier
 ) {
-
     Column(
         modifier = modifier.fillMaxWidth(),
-
-        verticalArrangement =
-            Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-
         // ========================================================
-        // DEGREE
+        // DEGREE HEADER
         // ========================================================
-
         Row(
             modifier = Modifier.fillMaxWidth(),
-
-            verticalAlignment =
-                Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically
         ) {
-
             Box(
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(
-                        RoundedCornerShape(11.dp)
-                    )
-                    .background(
-                        AquaLight
-                    ),
-
-                contentAlignment =
-                    Alignment.Center
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(AquaLight),
+                contentAlignment = Alignment.Center
             ) {
-
                 Icon(
-                    imageVector =
-                        Icons.Outlined.School,
-
+                    imageVector = Icons.Outlined.School,
                     contentDescription = null,
-
-                    modifier =
-                        Modifier.size(27.dp),
-
+                    modifier = Modifier.size(24.dp),
                     tint = Aqua
                 )
             }
 
+            Spacer(modifier = Modifier.width(12.dp))
+
             Text(
                 text = education.degree,
-
-                modifier = Modifier
-                    .weight(1f)
-                    .then(
-                        Modifier
-                    ),
-
+                modifier = Modifier.weight(1f),
                 color = DarkText,
-
-                fontSize = 24.sp,
-
-                fontWeight =
-                    FontWeight.Bold,
-
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
-
-                overflow =
-                    TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis
             )
         }
-
 
         // ========================================================
         // INSTITUTION
         // ========================================================
-
         Row(
             modifier = Modifier.fillMaxWidth(),
-
-            verticalAlignment =
-                Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
-
             Icon(
-                imageVector =
-                    Icons.Outlined.School,
-
+                imageVector = Icons.Outlined.School,
                 contentDescription = null,
-
-                modifier = Modifier
-                    .size(21.dp),
-
+                modifier = Modifier.size(20.dp),
                 tint = Aqua
             )
 
+            Spacer(modifier = Modifier.width(8.dp))
+
             Text(
                 text = education.institution,
-
-                modifier = Modifier
-                    .weight(1f),
-
+                modifier = Modifier.weight(1f),
                 color = DarkText,
-
-                fontSize = 16.sp,
-
-                fontWeight =
-                    FontWeight.SemiBold,
-
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
-
-                overflow =
-                    TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis
             )
         }
 
-
-        // ========================================================
-        // DIVIDER
-        // ========================================================
-
         EducationDivider()
-
 
         // ========================================================
         // FIELD OF STUDY
         // ========================================================
-
         if (!education.fieldOfStudy.isNullOrBlank()) {
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
-
-                verticalAlignment =
-                    Alignment.Top
+                verticalAlignment = Alignment.CenterVertically
             ) {
-
                 Icon(
-                    imageVector =
-                        Icons.AutoMirrored.Outlined.MenuBook,
-
+                    imageVector = Icons.AutoMirrored.Outlined.MenuBook,
                     contentDescription = null,
-
-                    modifier =
-                        Modifier.size(21.dp),
-
+                    modifier = Modifier.size(20.dp),
                     tint = Aqua
                 )
 
+                Spacer(modifier = Modifier.width(8.dp))
+
                 Text(
-                    text =
-                        education.fieldOfStudy,
-
-                    modifier =
-                        Modifier.weight(1f),
-
-                    color =
-                        DarkText,
-
-                    fontSize =
-                        14.sp,
-
-                    fontWeight =
-                        FontWeight.Medium,
-
-                    maxLines =
-                        2,
-
-                    overflow =
-                        TextOverflow.Ellipsis
+                    text = education.fieldOfStudy,
+                    modifier = Modifier.weight(1f),
+                    color = DarkText,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-
 
             EducationDivider()
         }
 
-
         // ========================================================
         // DURATION + CGPA
         // ========================================================
-
-        val displayPeriod =
-            education.getDisplayPeriod()
-
-        val hasPeriod =
-            displayPeriod.isNotBlank()
-
-        val hasGrade =
-            !education.grade.isNullOrBlank()
-
+        val displayPeriod = education.getDisplayPeriod()
+        val hasPeriod = displayPeriod.isNotBlank()
+        val hasGrade = !education.grade.isNullOrBlank()
 
         if (hasPeriod || hasGrade) {
-
             Row(
-                modifier =
-                    Modifier.fillMaxWidth(),
-
-                verticalAlignment =
-                    Alignment.Top
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top
             ) {
-
-                // =================================================
                 // DURATION
-                // =================================================
-
                 if (hasPeriod) {
-
                     Row(
-                        modifier =
-                            Modifier.weight(1f),
-
-                        verticalAlignment =
-                            Alignment.Top
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.Top
                     ) {
-
                         Icon(
-                            imageVector =
-                                Icons.Outlined.CalendarMonth,
-
-                            contentDescription =
-                                null,
-
-                            modifier =
-                                Modifier.size(21.dp),
-
-                            tint =
-                                SecondaryText
+                            imageVector = Icons.Outlined.CalendarMonth,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = SecondaryText
                         )
 
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                        ) {
+                        Spacer(modifier = Modifier.width(8.dp))
 
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Duration",
-
-                                color =
-                                    SecondaryText,
-
-                                fontSize =
-                                    11.sp
+                                color = SecondaryText,
+                                fontSize = 11.sp
                             )
-
                             Text(
-                                text =
-                                    displayPeriod,
-
-                                color =
-                                    DarkText,
-
-                                fontSize =
-                                    14.sp,
-
-                                fontWeight =
-                                    FontWeight.SemiBold,
-
+                                text = displayPeriod,
+                                color = DarkText,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 2
                             )
                         }
                     }
                 }
 
-
-                // =================================================
                 // CGPA
-                // =================================================
-
                 if (hasGrade) {
-
                     Row(
-                        modifier =
-                            Modifier.weight(1f),
-
-                        verticalAlignment =
-                            Alignment.Top
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.Top
                     ) {
-
                         Icon(
-                            imageVector =
-                                Icons.Outlined.StackedBarChart,
-
-                            contentDescription =
-                                null,
-
-                            modifier =
-                                Modifier.size(21.dp),
-
-                            tint =
-                                Aqua
+                            imageVector = Icons.Outlined.StackedBarChart,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = Aqua
                         )
 
-                        Column(
-                            modifier =
-                                Modifier.weight(1f)
-                        ) {
+                        Spacer(modifier = Modifier.width(8.dp))
 
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "CGPA",
-
-                                color =
-                                    SecondaryText,
-
-                                fontSize =
-                                    11.sp
+                                color = SecondaryText,
+                                fontSize = 11.sp
                             )
-
                             Text(
-                                text =
-                                    education.grade,
-
-                                color =
-                                    Aqua,
-
-                                fontSize =
-                                    14.sp,
-
-                                fontWeight =
-                                    FontWeight.Bold
+                                text = education.grade,
+                                color = Aqua,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold
                             )
                         }
                     }
                 }
             }
 
-
-            // =================================================
-            // DIVIDER
-            // =================================================
-
             if (!education.location.isNullOrBlank()) {
-
                 EducationDivider()
             }
         }
 
-
         // ========================================================
         // LOCATION
         // ========================================================
-
         if (!education.location.isNullOrBlank()) {
-
             Row(
-                modifier =
-                    Modifier.fillMaxWidth(),
-
-                verticalAlignment =
-                    Alignment.Top
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top
             ) {
-
                 Icon(
-                    imageVector =
-                        Icons.Outlined.LocationOn,
-
-                    contentDescription =
-                        null,
-
-                    modifier =
-                        Modifier.size(21.dp),
-
-                    tint =
-                        SecondaryText
+                    imageVector = Icons.Outlined.LocationOn,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = SecondaryText
                 )
 
-                Column(
-                    modifier =
-                        Modifier.weight(1f)
-                ) {
+                Spacer(modifier = Modifier.width(8.dp))
 
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Location",
-
-                        color =
-                            SecondaryText,
-
-                        fontSize =
-                            11.sp
+                        color = SecondaryText,
+                        fontSize = 11.sp
                     )
-
                     Text(
-                        text =
-                            education.location,
-
-                        color =
-                            DarkText,
-
-                        fontSize =
-                            14.sp,
-
-                        fontWeight =
-                            FontWeight.SemiBold,
-
+                        text = education.location,
+                        color = DarkText,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 2,
-
-                        overflow =
-                            TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
         }
 
-
         // ========================================================
         // DESCRIPTION
         // ========================================================
-
         if (!education.description.isNullOrBlank()) {
-
             EducationDivider()
 
             Text(
-                text =
-                    education.description,
-
-                color =
-                    SecondaryText,
-
-                fontSize =
-                    13.sp,
-
-                lineHeight =
-                    18.sp,
-
-                maxLines =
-                    3,
-
-                overflow =
-                    TextOverflow.Ellipsis
+                text = education.description,
+                color = SecondaryText,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
 }
-
 
 // ============================================================
 // DOTTED DIVIDER
@@ -492,35 +291,19 @@ fun EducationDetails(
 
 @Composable
 private fun EducationDivider() {
-
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
             .height(1.dp)
     ) {
-
         drawLine(
             color = DividerColor,
-
-            start = Offset(
-                0f,
+            start = Offset(0f, 0f),
+            end = Offset(size.width, 0f),
+            pathEffect = PathEffect.dashPathEffect(
+                floatArrayOf(7f, 7f),
                 0f
             ),
-
-            end = Offset(
-                size.width,
-                0f
-            ),
-
-            pathEffect =
-                PathEffect.dashPathEffect(
-                    floatArrayOf(
-                        7f,
-                        7f
-                    ),
-                    0f
-                ),
-
             strokeWidth = 1.2f
         )
     }

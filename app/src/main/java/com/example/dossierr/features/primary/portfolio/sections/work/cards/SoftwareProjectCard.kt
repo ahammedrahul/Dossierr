@@ -19,12 +19,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
@@ -39,210 +37,673 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.dossierr.domain.model.WorkItem
+import com.example.dossierr.features.primary.portfolio.sections.work.components.WorkItemMenu
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SoftwareProjectCard(
+
+    // =================================================
+    // Work Item
+    // =================================================
+
     workItem: WorkItem,
+
+
+    // =================================================
+    // Ownership
+    // =================================================
+
+    /**
+     * True when the current user owns
+     * the portfolio.
+     *
+     * Owner:
+     *      -> Update/Delete menu visible
+     *
+     * Visitor:
+     *      -> Update/Delete menu hidden
+     */
+    isOwner: Boolean,
+
+
+    // =================================================
+    // Card Click
+    // =================================================
+
     onClick: () -> Unit,
+
+
+    // =================================================
+    // Like
+    // =================================================
+
     onLikeClick: () -> Unit,
+
+
+    // =================================================
+    // Repository
+    // =================================================
+
     onRepositoryClick: () -> Unit,
+
+
+    // =================================================
+    // External Link
+    // =================================================
+
     onExternalLinkClick: () -> Unit,
+
+
+    // =================================================
+    // Update
+    // =================================================
+
+    onUpdateClick: () -> Unit = {},
+
+
+    // =================================================
+    // Delete
+    // =================================================
+
+    onDeleteClick: () -> Unit = {},
+
+
+    // =================================================
+    // Modifier
+    // =================================================
+
     modifier: Modifier = Modifier
+
 ) {
-    // Safe image URL extraction checking workLink and shortDescription alternatives if media/image fields differ
-    val projectImage = workItem.shortDescription
-        ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+
+    // =========================================================================
+    // Project Image
+    // =========================================================================
+
+    val projectImage =
+
+        workItem.shortDescription
+            ?.takeIf {
+
+                it.startsWith("http://") ||
+                        it.startsWith("https://")
+            }
+
+
+    // =========================================================================
+    // Main Card
+    // =========================================================================
 
     OutlinedCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.outlinedCardColors(
-            containerColor = Color.White
-        ),
-        border = BorderStroke(1.dp, Color(0xFFE8E8E8))
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            // Top Image / Header Visual
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(180.dp)
-                    .background(Color(0xFFF2F4F7))
-            ) {
-                if (!projectImage.isNullOrBlank()) {
-                    AsyncImage(
-                        model = projectImage,
-                        contentDescription = workItem.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(180.dp)
+
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(
+                    RoundedCornerShape(
+                        24.dp
                     )
+                )
+                .clickable(
+                    onClick = onClick
+                ),
+
+        shape =
+            RoundedCornerShape(
+                24.dp
+            ),
+
+        colors =
+            CardDefaults.outlinedCardColors(
+
+                containerColor =
+                    Color.White
+            ),
+
+        border =
+            BorderStroke(
+                1.dp,
+                Color(0xFFE8E8E8)
+            )
+
+    ) {
+
+        Column(
+
+            modifier =
+                Modifier.fillMaxWidth()
+
+        ) {
+
+            // =================================================================
+            // Header Image
+            // =================================================================
+
+            Box(
+
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(180.dp)
+                        .background(
+                            Color(0xFFF2F4F7)
+                        )
+
+            ) {
+
+                if (
+                    !projectImage.isNullOrBlank()
+                ) {
+
+                    AsyncImage(
+
+                        model =
+                            projectImage,
+
+                        contentDescription =
+                            workItem.title,
+
+                        contentScale =
+                            ContentScale.Crop,
+
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(180.dp)
+                    )
+
                 } else {
+
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(180.dp),
-                        contentAlignment = Alignment.Center
+
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(180.dp),
+
+                        contentAlignment =
+                            Alignment.Center
+
                     ) {
+
                         Icon(
-                            imageVector = Icons.Outlined.Code,
-                            contentDescription = null,
-                            tint = Color(0xFF98A2B3),
-                            modifier = Modifier.size(48.dp)
+
+                            imageVector =
+                                Icons.Outlined.Code,
+
+                            contentDescription =
+                                null,
+
+                            tint =
+                                Color(0xFF98A2B3),
+
+                            modifier =
+                                Modifier.size(
+                                    48.dp
+                                )
                         )
                     }
                 }
 
-                // Tag Overlay Badge
+
+                // -----------------------------------------------------------------
+                // Work Type Badge
+                // -----------------------------------------------------------------
+
                 Box(
-                    modifier = Modifier
-                        .padding(top = 12.dp, start = 12.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF0096C7))
-                        .padding(horizontal = 14.dp, vertical = 6.dp)
+
+                    modifier =
+                        Modifier
+                            .padding(
+                                top = 12.dp,
+                                start = 12.dp
+                            )
+                            .clip(
+                                RoundedCornerShape(
+                                    12.dp
+                                )
+                            )
+                            .background(
+                                Color(0xFF0096C7)
+                            )
+                            .padding(
+                                horizontal = 14.dp,
+                                vertical = 6.dp
+                            )
+
                 ) {
+
                     Text(
-                        text = workItem.workType.displayName,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
+
+                        text =
+                            workItem
+                                .workType
+                                .displayName,
+
+                        style =
+                            MaterialTheme
+                                .typography
+                                .labelMedium,
+
+                        fontWeight =
+                            FontWeight.Bold,
+
+                        color =
+                            Color.White
                     )
                 }
             }
 
+
+            // =================================================================
             // Card Body
+            // =================================================================
+
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+
+                verticalArrangement =
+                    Arrangement.spacedBy(
+                        12.dp
+                    )
+
             ) {
-                // Title and Options
+
+                // =============================================================
+                // Title + Common Menu
+                // =============================================================
+
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+
+                    modifier =
+                        Modifier.fillMaxWidth(),
+
+                    horizontalArrangement =
+                        Arrangement.SpaceBetween,
+
+                    verticalAlignment =
+                        Alignment.CenterVertically
+
                 ) {
+
+                    // ---------------------------------------------------------
+                    // Title
+                    // ---------------------------------------------------------
+
                     Text(
-                        text = workItem.title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF101828),
+
+                        text =
+                            workItem.title,
+
+                        style =
+                            MaterialTheme
+                                .typography
+                                .titleLarge,
+
+                        fontWeight =
+                            FontWeight.Bold,
+
+                        color =
+                            Color(0xFF101828),
+
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+
+                        overflow =
+                            TextOverflow.Ellipsis,
+
+                        modifier =
+                            Modifier.weight(1f)
                     )
 
-                    IconButton(
-                        onClick = onRepositoryClick,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.MoreVert,
-                            contentDescription = "Options",
-                            tint = Color(0xFF667085)
-                        )
-                    }
-                }
 
-                // Tagline / Subtitle
-                workItem.shortDescription?.takeIf { it.isNotBlank() }?.let { tagline ->
-                    Text(
-                        text = tagline,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF0096C7),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                    // =========================================================
+                    // Shared Update/Delete Menu
+                    //
+                    // OWNER ONLY
+                    // =========================================================
 
-                // Detailed Description
-                workItem.detailedDescription?.takeIf { it.isNotBlank() }?.let { detail ->
-                    Text(
-                        text = detail,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF475467),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                    if (isOwner) {
 
-                // Tech Stack Chips
-                if (workItem.technologies.isNotEmpty()) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        workItem.technologies.take(4).forEach { tech ->
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xFFE0F7FA))
-                                    .padding(horizontal = 12.dp, vertical = 6.dp)
-                            ) {
-                                Text(
-                                    text = tech,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF007A93)
-                                )
+                        WorkItemMenu(
+
+                            onUpdateClick = {
+
+                                onUpdateClick()
+                            },
+
+                            onDeleteClick = {
+
+                                onDeleteClick()
                             }
-                        }
+                        )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
 
-                // Footer (Likes & Action Button)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable(onClick = onLikeClick)
-                            .padding(vertical = 6.dp, horizontal = 4.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (workItem.isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                            contentDescription = if (workItem.isLiked) "Unlike" else "Like",
-                            tint = if (workItem.isLiked) Color(0xFFE53935) else Color(0xFF667085),
-                            modifier = Modifier.size(22.dp)
-                        )
+                // =================================================================
+                // Short Description
+                // =================================================================
+
+                workItem.shortDescription
+                    ?.takeIf {
+
+                        it.isNotBlank()
+                    }
+                    ?.let { tagline ->
 
                         Text(
-                            text = workItem.totalLikes.toString(),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF344054)
+
+                            text =
+                                tagline,
+
+                            style =
+                                MaterialTheme
+                                    .typography
+                                    .titleSmall,
+
+                            fontWeight =
+                                FontWeight.SemiBold,
+
+                            color =
+                                Color(0xFF0096C7),
+
+                            maxLines = 1,
+
+                            overflow =
+                                TextOverflow.Ellipsis
                         )
                     }
+
+
+                // =================================================================
+                // Detailed Description
+                // =================================================================
+
+                workItem.detailedDescription
+                    ?.takeIf {
+
+                        it.isNotBlank()
+                    }
+                    ?.let { detail ->
+
+                        Text(
+
+                            text =
+                                detail,
+
+                            style =
+                                MaterialTheme
+                                    .typography
+                                    .bodyMedium,
+
+                            color =
+                                Color(0xFF475467),
+
+                            maxLines = 2,
+
+                            overflow =
+                                TextOverflow.Ellipsis
+                        )
+                    }
+
+
+                // =================================================================
+                // Technologies
+                // =================================================================
+
+                if (
+                    workItem.technologies.isNotEmpty()
+                ) {
+
+                    FlowRow(
+
+                        horizontalArrangement =
+                            Arrangement.spacedBy(
+                                8.dp
+                            ),
+
+                        verticalArrangement =
+                            Arrangement.spacedBy(
+                                8.dp
+                            )
+
+                    ) {
+
+                        workItem
+                            .technologies
+                            .take(4)
+                            .forEach { tech ->
+
+                                Box(
+
+                                    modifier =
+                                        Modifier
+                                            .clip(
+                                                RoundedCornerShape(
+                                                    10.dp
+                                                )
+                                            )
+                                            .background(
+                                                Color(
+                                                    0xFFE0F7FA
+                                                )
+                                            )
+                                            .padding(
+                                                horizontal = 12.dp,
+                                                vertical = 6.dp
+                                            )
+
+                                ) {
+
+                                    Text(
+
+                                        text =
+                                            tech,
+
+                                        style =
+                                            MaterialTheme
+                                                .typography
+                                                .labelMedium,
+
+                                        fontWeight =
+                                            FontWeight.SemiBold,
+
+                                        color =
+                                            Color(
+                                                0xFF007A93
+                                            )
+                                    )
+                                }
+                            }
+                    }
+                }
+
+
+                // =================================================================
+                // Footer
+                // =================================================================
+
+                Spacer(
+
+                    modifier =
+                        Modifier.height(
+                            4.dp
+                        )
+                )
+
+
+                Row(
+
+                    modifier =
+                        Modifier.fillMaxWidth(),
+
+                    verticalAlignment =
+                        Alignment.CenterVertically,
+
+                    horizontalArrangement =
+                        Arrangement.SpaceBetween
+
+                ) {
+
+                    // =============================================================
+                    // Like
+                    // =============================================================
+
+                    Row(
+
+                        verticalAlignment =
+                            Alignment.CenterVertically,
+
+                        horizontalArrangement =
+                            Arrangement.spacedBy(
+                                6.dp
+                            ),
+
+                        modifier =
+                            Modifier
+                                .clip(
+                                    RoundedCornerShape(
+                                        12.dp
+                                    )
+                                )
+                                .clickable(
+                                    onClick =
+                                        onLikeClick
+                                )
+                                .padding(
+                                    vertical = 6.dp,
+                                    horizontal = 4.dp
+                                )
+
+                    ) {
+
+                        Icon(
+
+                            imageVector =
+
+                                if (
+                                    workItem.isLiked
+                                ) {
+
+                                    Icons.Filled.Favorite
+
+                                } else {
+
+                                    Icons.Outlined
+                                        .FavoriteBorder
+                                },
+
+                            contentDescription =
+
+                                if (
+                                    workItem.isLiked
+                                ) {
+
+                                    "Unlike"
+
+                                } else {
+
+                                    "Like"
+                                },
+
+                            tint =
+
+                                if (
+                                    workItem.isLiked
+                                ) {
+
+                                    Color(
+                                        0xFFE53935
+                                    )
+
+                                } else {
+
+                                    Color(
+                                        0xFF667085
+                                    )
+                                },
+
+                            modifier =
+                                Modifier.size(
+                                    22.dp
+                                )
+                        )
+
+
+                        Text(
+
+                            text =
+                                workItem
+                                    .totalLikes
+                                    .toString(),
+
+                            style =
+                                MaterialTheme
+                                    .typography
+                                    .titleMedium,
+
+                            fontWeight =
+                                FontWeight.Bold,
+
+                            color =
+                                Color(0xFF344054)
+                        )
+                    }
+
+
+                    // =============================================================
+                    // Explore
+                    // =============================================================
 
                     Button(
-                        onClick = onExternalLinkClick,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF0096C7),
-                            contentColor = Color.White
-                        ),
-                        shape = RoundedCornerShape(20.dp),
-                        modifier = Modifier.height(40.dp)
+
+                        onClick =
+                            onExternalLinkClick,
+
+                        colors =
+                            ButtonDefaults
+                                .buttonColors(
+
+                                    containerColor =
+                                        Color(
+                                            0xFF0096C7
+                                        ),
+
+                                    contentColor =
+                                        Color.White
+                                ),
+
+                        shape =
+                            RoundedCornerShape(
+                                20.dp
+                            ),
+
+                        modifier =
+                            Modifier.height(
+                                40.dp
+                            )
+
                     ) {
+
                         Text(
-                            text = workItem.workLinkTitle ?: "Explore",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold
+
+                            text =
+                                workItem
+                                    .workLinkTitle
+                                    ?: "Explore",
+
+                            style =
+                                MaterialTheme
+                                    .typography
+                                    .labelLarge,
+
+                            fontWeight =
+                                FontWeight.Bold
                         )
                     }
                 }

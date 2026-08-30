@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Article
+import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.filled.Article
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.SmartDisplay
@@ -94,7 +96,7 @@ private fun ProfileContentType.selectedIcon(): ImageVector {
     return when (this) {
 
         ProfileContentType.POSTS ->
-            Icons.Filled.Article
+            Icons.AutoMirrored.Filled.Article
 
         ProfileContentType.IMAGES ->
             Icons.Filled.Image
@@ -112,7 +114,7 @@ private fun ProfileContentType.unselectedIcon(): ImageVector {
     return when (this) {
 
         ProfileContentType.POSTS ->
-            Icons.Outlined.Article
+            Icons.AutoMirrored.Outlined.Article
 
         ProfileContentType.IMAGES ->
             Icons.Outlined.Image

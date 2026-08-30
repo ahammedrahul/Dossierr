@@ -6,14 +6,16 @@ object PortfolioRoutes {
     // Portfolio Main
     // =================================================
 
-    const val MAIN = "portfolio"
+    const val MAIN =
+        "portfolio"
 
 
     // =================================================
     // Create Portfolio
     // =================================================
 
-    const val CREATE = "portfolio/create"
+    const val CREATE =
+        "portfolio/create"
 
 
     // =================================================
@@ -33,6 +35,24 @@ object PortfolioRoutes {
 
 
     // =================================================
+    // Edit Work
+    // =================================================
+
+    /**
+     * Route used when an existing WorkItem
+     * is being edited.
+     *
+     * portfolioId
+     *      identifies the portfolio.
+     *
+     * workItemId
+     *      identifies the existing project/work.
+     */
+    const val EDIT_WORK =
+        "portfolio/edit-work/{portfolioId}/{workItemId}"
+
+
+    // =================================================
     // Create Education
     // =================================================
 
@@ -41,8 +61,8 @@ object PortfolioRoutes {
 
 
     // =================================================
-// Edit Education
-// =================================================
+    // Edit Education
+    // =================================================
 
     const val EDIT_EDUCATION =
         "portfolio/edit-education/{portfolioId}/{educationId}"
@@ -57,7 +77,7 @@ object PortfolioRoutes {
 
 
     // =================================================
-    // Edit Route Builder
+    // Edit Portfolio Route Builder
     // =================================================
 
     fun edit(
@@ -81,6 +101,23 @@ object PortfolioRoutes {
 
 
     // =================================================
+    // Edit Work Route Builder
+    // =================================================
+
+    /**
+     * Builds the navigation route for editing
+     * an existing WorkItem.
+     */
+    fun editWork(
+        portfolioId: String,
+        workItemId: String
+    ): String {
+
+        return "portfolio/edit-work/$portfolioId/$workItemId"
+    }
+
+
+    // =================================================
     // Create Education Route Builder
     // =================================================
 
@@ -91,10 +128,10 @@ object PortfolioRoutes {
         return "portfolio/create-education/$portfolioId"
     }
 
-    // =================================================
-// Edit Education Route Builder
-// =================================================
 
+    // =================================================
+    // Edit Education Route Builder
+    // =================================================
 
     fun editEducation(
         portfolioId: String,

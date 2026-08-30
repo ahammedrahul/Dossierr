@@ -52,11 +52,18 @@ data class CreatePortfolioDto(
     // Portfolio Images
     // =================================================
 
+
     @SerialName("portfolio_profile_image_url")
     val portfolioProfileImageUrl: String? = null,
 
+    @SerialName("portfolio_profile_image_public_id")
+    val portfolioProfileImagePublicId: String? = null,
+
     @SerialName("cover_image_url")
     val coverImageUrl: String? = null,
+
+    @SerialName("cover_image_public_id")
+    val coverImagePublicId: String? = null,
 
     // =================================================
     // Portfolio Status

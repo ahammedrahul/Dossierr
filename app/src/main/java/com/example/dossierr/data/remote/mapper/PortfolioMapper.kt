@@ -54,8 +54,14 @@ fun PortfolioDto.toDomain(): Portfolio {
         portfolioProfileImageUrl =
             portfolioProfileImageUrl,
 
+        portfolioProfileImagePublicId =
+            portfolioProfileImagePublicId,
+
         coverImageUrl =
             coverImageUrl,
+
+        coverImagePublicId =
+            coverImagePublicId,
 
         // =================================================
         // Portfolio Level
@@ -197,8 +203,14 @@ fun Portfolio.toCreateDto(): CreatePortfolioDto {
         portfolioProfileImageUrl =
             portfolioProfileImageUrl,
 
+        portfolioProfileImagePublicId =
+            portfolioProfileImagePublicId,
+
         coverImageUrl =
             coverImageUrl,
+
+        coverImagePublicId =
+            coverImagePublicId,
 
         // =================================================
         // Portfolio Level
@@ -320,8 +332,14 @@ fun Portfolio.toDto(): PortfolioDto {
         portfolioProfileImageUrl =
             portfolioProfileImageUrl,
 
+        portfolioProfileImagePublicId =
+            portfolioProfileImagePublicId,
+
         coverImageUrl =
             coverImageUrl,
+
+        coverImagePublicId =
+            coverImagePublicId,
 
         // =================================================
         // Portfolio Level

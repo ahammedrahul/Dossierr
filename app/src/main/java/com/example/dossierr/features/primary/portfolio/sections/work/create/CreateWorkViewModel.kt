@@ -1,39 +1,50 @@
 package com.example.dossierr.features.primary.portfolio.sections.work.create
 
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+
 import com.example.dossierr.domain.model.WorkItem
 import com.example.dossierr.domain.model.WorkItemType
 import com.example.dossierr.domain.repository.UserRepository
 import com.example.dossierr.domain.repository.WorkRepository
+
 import dagger.hilt.android.lifecycle.HiltViewModel
+
 import javax.inject.Inject
+
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+
 /**
- * ViewModel responsible for creating a new WorkItem.
+ * ViewModel responsible for creating and updating
+ * WorkItems.
  *
- * Responsibilities:
+ * The SAME ViewModel is used for:
  *
- * - Holds CreateWorkUiState.
- * - Handles form changes.
- * - Validates the form.
- * - Gets the current authenticated user.
- * - Builds the domain WorkItem.
- * - Creates the work through WorkRepository.
- * - Exposes success/error state to the UI.
+ * CREATE MODE
+ *      -> empty form
+ *      -> createWork()
  *
- * This ViewModel contains no Compose UI code.
+ * EDIT MODE
+ *      -> existing WorkItem is loaded
+ *      -> form is populated
+ *      -> updateWork()
  */
 @HiltViewModel
 class CreateWorkViewModel @Inject constructor(
+
     private val workRepository: WorkRepository,
+
     private val userRepository: UserRepository
+
 ) : ViewModel() {
+
 
     // =================================================
     // UI State
@@ -43,6 +54,7 @@ class CreateWorkViewModel @Inject constructor(
         MutableStateFlow(
             CreateWorkUiState()
         )
+
 
     val uiState: StateFlow<CreateWorkUiState> =
         _uiState.asStateFlow()
@@ -59,8 +71,12 @@ class CreateWorkViewModel @Inject constructor(
         _uiState.update { currentState ->
 
             currentState.copy(
-                workType = workType,
-                errorMessage = null
+
+                workType =
+                    workType,
+
+                errorMessage =
+                    null
             )
         }
     }
@@ -77,8 +93,12 @@ class CreateWorkViewModel @Inject constructor(
         _uiState.update { currentState ->
 
             currentState.copy(
-                title = title,
-                errorMessage = null
+
+                title =
+                    title,
+
+                errorMessage =
+                    null
             )
         }
     }
@@ -95,8 +115,12 @@ class CreateWorkViewModel @Inject constructor(
         _uiState.update { currentState ->
 
             currentState.copy(
-                subtitle = subtitle,
-                errorMessage = null
+
+                subtitle =
+                    subtitle,
+
+                errorMessage =
+                    null
             )
         }
     }
@@ -113,8 +137,12 @@ class CreateWorkViewModel @Inject constructor(
         _uiState.update { currentState ->
 
             currentState.copy(
-                shortDescription = shortDescription,
-                errorMessage = null
+
+                shortDescription =
+                    shortDescription,
+
+                errorMessage =
+                    null
             )
         }
     }
@@ -131,8 +159,12 @@ class CreateWorkViewModel @Inject constructor(
         _uiState.update { currentState ->
 
             currentState.copy(
-                detailedDescription = detailedDescription,
-                errorMessage = null
+
+                detailedDescription =
+                    detailedDescription,
+
+                errorMessage =
+                    null
             )
         }
     }
@@ -149,8 +181,12 @@ class CreateWorkViewModel @Inject constructor(
         _uiState.update { currentState ->
 
             currentState.copy(
-                technologies = technologies,
-                errorMessage = null
+
+                technologies =
+                    technologies,
+
+                errorMessage =
+                    null
             )
         }
     }
@@ -169,20 +205,27 @@ class CreateWorkViewModel @Inject constructor(
         val normalizedTechnology =
             technology.trim()
 
-        if (normalizedTechnology.isBlank()) {
+
+        if (
+            normalizedTechnology.isBlank()
+        ) {
+
             return
         }
+
 
         _uiState.update { currentState ->
 
             if (
-                currentState.technologies.any { existingTechnology ->
+                currentState
+                    .technologies
+                    .any { existingTechnology ->
 
-                    existingTechnology.equals(
-                        normalizedTechnology,
-                        ignoreCase = true
-                    )
-                }
+                        existingTechnology.equals(
+                            normalizedTechnology,
+                            ignoreCase = true
+                        )
+                    }
             ) {
 
                 currentState
@@ -190,11 +233,14 @@ class CreateWorkViewModel @Inject constructor(
             } else {
 
                 currentState.copy(
+
                     technologies =
-                        currentState.technologies +
+                        currentState
+                            .technologies +
                                 normalizedTechnology,
 
-                    errorMessage = null
+                    errorMessage =
+                        null
                 )
             }
         }
@@ -211,16 +257,20 @@ class CreateWorkViewModel @Inject constructor(
         _uiState.update { currentState ->
 
             currentState.copy(
+
                 technologies =
-                    currentState.technologies.filterNot { existingTechnology ->
+                    currentState
+                        .technologies
+                        .filterNot { existingTechnology ->
 
-                        existingTechnology.equals(
-                            technology,
-                            ignoreCase = true
-                        )
-                    },
+                            existingTechnology.equals(
+                                technology,
+                                ignoreCase = true
+                            )
+                        },
 
-                errorMessage = null
+                errorMessage =
+                    null
             )
         }
     }
@@ -237,8 +287,12 @@ class CreateWorkViewModel @Inject constructor(
         _uiState.update { currentState ->
 
             currentState.copy(
-                workImage = workImage,
-                errorMessage = null
+
+                workImage =
+                    workImage,
+
+                errorMessage =
+                    null
             )
         }
     }
@@ -255,8 +309,12 @@ class CreateWorkViewModel @Inject constructor(
         _uiState.update { currentState ->
 
             currentState.copy(
-                workLinkTitle = workLinkTitle,
-                errorMessage = null
+
+                workLinkTitle =
+                    workLinkTitle,
+
+                errorMessage =
+                    null
             )
         }
     }
@@ -273,8 +331,12 @@ class CreateWorkViewModel @Inject constructor(
         _uiState.update { currentState ->
 
             currentState.copy(
-                workLink = workLink,
-                errorMessage = null
+
+                workLink =
+                    workLink,
+
+                errorMessage =
+                    null
             )
         }
     }
@@ -291,8 +353,12 @@ class CreateWorkViewModel @Inject constructor(
         _uiState.update { currentState ->
 
             currentState.copy(
-                additionalDetails = additionalDetails,
-                errorMessage = null
+
+                additionalDetails =
+                    additionalDetails,
+
+                errorMessage =
+                    null
             )
         }
     }
@@ -309,8 +375,12 @@ class CreateWorkViewModel @Inject constructor(
         _uiState.update { currentState ->
 
             currentState.copy(
-                status = status,
-                errorMessage = null
+
+                status =
+                    status,
+
+                errorMessage =
+                    null
             )
         }
     }
@@ -327,8 +397,12 @@ class CreateWorkViewModel @Inject constructor(
         _uiState.update { currentState ->
 
             currentState.copy(
-                isPinned = isPinned,
-                errorMessage = null
+
+                isPinned =
+                    isPinned,
+
+                errorMessage =
+                    null
             )
         }
     }
@@ -345,10 +419,308 @@ class CreateWorkViewModel @Inject constructor(
         _uiState.update { currentState ->
 
             currentState.copy(
-                isPublic = isPublic,
-                errorMessage = null
+
+                isPublic =
+                    isPublic,
+
+                errorMessage =
+                    null
             )
         }
+    }
+
+
+    // =================================================
+    // Load Work Item For Edit
+    // =================================================
+
+    /**
+     * Loads an existing WorkItem from the repository
+     * using its ID.
+     *
+     * After the WorkItem is loaded, the same form
+     * is initialized in EDIT mode.
+     */
+    fun loadWorkItemForEdit(
+        workItemId: String
+    ) {
+
+        // ---------------------------------------------
+        // Validate ID
+        // ---------------------------------------------
+
+        if (
+            workItemId.isBlank()
+        ) {
+
+            _uiState.update { currentState ->
+
+                currentState.copy(
+
+                    isSaving =
+                        false,
+
+                    errorMessage =
+                        "Unable to edit work: work ID is missing."
+                )
+            }
+
+            return
+        }
+
+
+        // ---------------------------------------------
+        // Load Existing Work
+        // ---------------------------------------------
+
+        viewModelScope.launch {
+
+            _uiState.update { currentState ->
+
+                currentState.copy(
+
+                    isSaving =
+                        true,
+
+                    errorMessage =
+                        null,
+
+                    isCreated =
+                        false,
+
+                    isUpdated =
+                        false
+                )
+            }
+
+
+            try {
+
+                // -----------------------------------------
+                // Get WorkItem
+                // -----------------------------------------
+
+                val result =
+                    workRepository
+                        .getWorkItem(
+                            workItemId =
+                                workItemId
+                        )
+
+
+                // -----------------------------------------
+                // Extract WorkItem
+                // -----------------------------------------
+
+                val workItem =
+                    result.getOrElse { error ->
+
+                        throw error
+                    }
+
+
+                // -----------------------------------------
+                // Verify WorkItem Exists
+                // -----------------------------------------
+
+                if (
+                    workItem == null
+                ) {
+
+                    _uiState.update { currentState ->
+
+                        currentState.copy(
+
+                            isSaving =
+                                false,
+
+                            errorMessage =
+                                "Unable to find the work item."
+                        )
+                    }
+
+                    return@launch
+                }
+
+
+                // -----------------------------------------
+                // Populate Edit Form
+                // -----------------------------------------
+
+                initializeEditMode(
+                    workItem =
+                        workItem
+                )
+            }
+
+            catch (
+                error: Throwable
+            ) {
+
+                _uiState.update { currentState ->
+
+                    currentState.copy(
+
+                        isSaving =
+                            false,
+
+                        errorMessage =
+                            error.message
+                                ?: "Unable to load work item."
+                    )
+                }
+            }
+        }
+    }
+
+
+    // =================================================
+    // Initialize CREATE Mode
+    // =================================================
+
+    /**
+     * Initializes the form for creating
+     * a completely new WorkItem.
+     */
+    fun initializeCreateMode() {
+
+        _uiState.value =
+            CreateWorkUiState(
+
+                isEditMode =
+                    false,
+
+                editingWorkItemId =
+                    null,
+
+                editingWorkItem =
+                    null
+            )
+    }
+
+
+    // =================================================
+    // Initialize EDIT Mode
+    // =================================================
+
+    /**
+     * Initializes the same form using an
+     * existing WorkItem.
+     */
+    fun initializeEditMode(
+        workItem: WorkItem
+    ) {
+
+        _uiState.value =
+            CreateWorkUiState(
+
+                // -----------------------------------------
+                // Mode
+                // -----------------------------------------
+
+                isEditMode =
+                    true,
+
+                editingWorkItemId =
+                    workItem.id,
+
+                // IMPORTANT:
+                // Keep the complete existing WorkItem
+                // inside the UI state.
+                editingWorkItem =
+                    workItem,
+
+
+                // -----------------------------------------
+                // Basic Information
+                // -----------------------------------------
+
+                workType =
+                    workItem.workType,
+
+                title =
+                    workItem.title,
+
+                subtitle =
+                    workItem.subtitle,
+
+                shortDescription =
+                    workItem.shortDescription,
+
+                detailedDescription =
+                    workItem.detailedDescription,
+
+
+                // -----------------------------------------
+                // Technologies
+                // -----------------------------------------
+
+                technologies =
+                    workItem.technologies,
+
+
+                // -----------------------------------------
+                // Image
+                // -----------------------------------------
+
+                workImage =
+                    workItem.workImage,
+
+
+                // -----------------------------------------
+                // Link
+                // -----------------------------------------
+
+                workLinkTitle =
+                    workItem.workLinkTitle,
+
+                workLink =
+                    workItem.workLink,
+
+
+                // -----------------------------------------
+                // Additional Details
+                // -----------------------------------------
+
+                additionalDetails =
+                    workItem.additionalDetails,
+
+
+                // -----------------------------------------
+                // Status
+                // -----------------------------------------
+
+                status =
+                    workItem.status,
+
+
+                // -----------------------------------------
+                // Portfolio State
+                // -----------------------------------------
+
+                isPinned =
+                    workItem.isPinned,
+
+                isPublic =
+                    workItem.isPublic,
+
+
+                // -----------------------------------------
+                // UI State
+                // -----------------------------------------
+
+                isSaving =
+                    false,
+
+                errorMessage =
+                    null,
+
+                isCreated =
+                    false,
+
+                isUpdated =
+                    false
+            )
     }
 
 
@@ -361,7 +733,61 @@ class CreateWorkViewModel @Inject constructor(
         _uiState.update { currentState ->
 
             currentState.copy(
-                errorMessage = null
+
+                errorMessage =
+                    null
+            )
+        }
+    }
+
+
+    // =================================================
+    // Clear Success State
+    // =================================================
+
+    fun clearSuccessState() {
+
+        _uiState.update { currentState ->
+
+            currentState.copy(
+
+                isCreated =
+                    false,
+
+                isUpdated =
+                    false,
+
+                errorMessage =
+                    null
+            )
+        }
+    }
+
+
+    // =================================================
+    // Save Work
+    // =================================================
+
+    /**
+     * Automatically chooses CREATE or UPDATE
+     * depending on the current mode.
+     */
+    @RequiresApi(Build.VERSION_CODES.O)
+    fun saveWork(
+        portfolioId: String
+    ) {
+
+        if (
+            _uiState.value.isEditMode
+        ) {
+
+            updateWork()
+
+        } else {
+
+            createWork(
+                portfolioId =
+                    portfolioId
             )
         }
     }
@@ -371,46 +797,91 @@ class CreateWorkViewModel @Inject constructor(
     // Create Work
     // =================================================
 
+    @RequiresApi(Build.VERSION_CODES.O)
     fun createWork(
         portfolioId: String
     ) {
 
-        if (_uiState.value.isSaving) {
+        if (
+            _uiState.value.isSaving
+        ) {
+
             return
         }
 
+
         val state =
             _uiState.value
+
 
         // ---------------------------------------------
         // Validate
         // ---------------------------------------------
 
         val validationError =
-            validate(state)
+            validate(
+                state
+            )
 
-        if (validationError != null) {
+
+        if (
+            validationError != null
+        ) {
 
             _uiState.update { currentState ->
 
                 currentState.copy(
-                    errorMessage = validationError
+
+                    errorMessage =
+                        validationError
                 )
             }
 
             return
         }
 
+
+        // ---------------------------------------------
+        // Validate Portfolio ID
+        // ---------------------------------------------
+
+        if (
+            portfolioId.isBlank()
+        ) {
+
+            _uiState.update { currentState ->
+
+                currentState.copy(
+
+                    errorMessage =
+                        "Unable to create work: portfolio ID is missing."
+                )
+            }
+
+            return
+        }
+
+
         viewModelScope.launch {
 
             _uiState.update { currentState ->
 
                 currentState.copy(
-                    isSaving = true,
-                    errorMessage = null,
-                    isCreated = false
+
+                    isSaving =
+                        true,
+
+                    errorMessage =
+                        null,
+
+                    isCreated =
+                        false,
+
+                    isUpdated =
+                        false
                 )
             }
+
 
             try {
 
@@ -426,7 +897,10 @@ class CreateWorkViewModel @Inject constructor(
                             throw error
                         }
 
-                if (user == null) {
+
+                if (
+                    user == null
+                ) {
 
                     throw IllegalStateException(
                         "Unable to find the current user."
@@ -439,179 +913,34 @@ class CreateWorkViewModel @Inject constructor(
                 // -----------------------------------------
 
                 val workItem =
-                    WorkItem(
+                    buildWorkItem(
 
-                        // ---------------------------------
-                        // Identity
-                        // ---------------------------------
+                        state =
+                            state,
 
-                        id = "",
+                        id =
+                            "",
 
                         portfolioId =
-                            portfolioId.trim(),
+                            portfolioId,
 
                         userId =
                             user.id,
 
-
-                        // ---------------------------------
-                        // Basic Information
-                        // ---------------------------------
-
-                        title =
-                            state.title.trim(),
-
-                        subtitle =
-                            state.subtitle
-                                ?.trim()
-                                ?.takeIf {
-                                    it.isNotBlank()
-                                },
-
-                        shortDescription =
-                            state.shortDescription
-                                ?.trim()
-                                ?.takeIf {
-                                    it.isNotBlank()
-                                },
-
-                        detailedDescription =
-                            state.detailedDescription
-                                ?.trim()
-                                ?.takeIf {
-                                    it.isNotBlank()
-                                },
-
-
-                        // ---------------------------------
-                        // Work Type
-                        // ---------------------------------
-
-                        workType =
-                            state.workType,
-
-
-                        // ---------------------------------
-                        // Image
-                        // ---------------------------------
-
-                        workImage =
-                            state.workImage
-                                ?.trim()
-                                ?.takeIf {
-                                    it.isNotBlank()
-                                },
-
-
-                        // ---------------------------------
-                        // Link
-                        // ---------------------------------
-
-                        workLinkTitle =
-                            state.workLinkTitle
-                                ?.trim()
-                                ?.takeIf {
-                                    it.isNotBlank()
-                                },
-
-                        workLink =
-                            state.workLink
-                                ?.trim()
-                                ?.takeIf {
-                                    it.isNotBlank()
-                                },
-
-
-                        // ---------------------------------
-                        // Technologies
-                        // ---------------------------------
-
-                        technologies =
-                            state.technologies
-                                .map {
-                                    it.trim()
-                                }
-                                .filter {
-                                    it.isNotBlank()
-                                },
-
-
-                        // ---------------------------------
-                        // Additional Details
-                        // ---------------------------------
-
-                        additionalDetails =
-                            state.additionalDetails
-                                .mapKeys { (key, _) ->
-                                    key.trim()
-                                }
-                                .mapValues { (_, value) ->
-                                    value.trim()
-                                }
-                                .filterKeys {
-                                    it.isNotBlank()
-                                },
-
-
-                        // ---------------------------------
-                        // Status
-                        // ---------------------------------
-
-                        status =
-                            state.status
-                                ?.trim()
-                                ?.takeIf {
-                                    it.isNotBlank()
-                                },
-
-
-                        // ---------------------------------
-                        // Ordering
-                        // ---------------------------------
-
-                        displayOrder = 0,
-
-
-                        // ---------------------------------
-                        // Portfolio State
-                        // ---------------------------------
-
-                        isPinned =
-                            state.isPinned,
-
-                        isPublic =
-                            state.isPublic,
-
-
-                        // ---------------------------------
-                        // Engagement
-                        // ---------------------------------
-
-                        isLiked = false,
-
-                        totalViews = 0,
-
-                        totalLikes = 0,
-
-
-                        // ---------------------------------
-                        // Timestamps
-                        // ---------------------------------
-
-                        createdAt = "",
-
-                        updatedAt = ""
+                        originalWorkItem =
+                            null
                     )
 
 
                 // -----------------------------------------
-                // Create Through Repository
+                // Create
                 // -----------------------------------------
 
                 val result =
                     workRepository
                         .createWork(
-                            workItem = workItem
+                            workItem =
+                                workItem
                         )
 
 
@@ -620,24 +949,45 @@ class CreateWorkViewModel @Inject constructor(
                 // -----------------------------------------
 
                 result
-                    .onSuccess {
+                    .onSuccess { createdWork ->
 
                         _uiState.update { currentState ->
 
                             currentState.copy(
-                                isSaving = false,
-                                isCreated = true,
-                                errorMessage = null
+
+                                isSaving =
+                                    false,
+
+                                isCreated =
+                                    true,
+
+                                isUpdated =
+                                    false,
+
+                                editingWorkItemId =
+                                    createdWork.id,
+
+                                editingWorkItem =
+                                    createdWork,
+
+                                errorMessage =
+                                    null
                             )
                         }
                     }
+
                     .onFailure { error ->
 
                         _uiState.update { currentState ->
 
                             currentState.copy(
-                                isSaving = false,
-                                isCreated = false,
+
+                                isSaving =
+                                    false,
+
+                                isCreated =
+                                    false,
+
                                 errorMessage =
                                     error.message
                                         ?: "Unable to create work."
@@ -645,13 +995,22 @@ class CreateWorkViewModel @Inject constructor(
                         }
                     }
 
-            } catch (error: Throwable) {
+            }
+
+            catch (
+                error: Throwable
+            ) {
 
                 _uiState.update { currentState ->
 
                     currentState.copy(
-                        isSaving = false,
-                        isCreated = false,
+
+                        isSaving =
+                            false,
+
+                        isCreated =
+                            false,
+
                         errorMessage =
                             error.message
                                 ?: "Unable to create work."
@@ -663,6 +1022,484 @@ class CreateWorkViewModel @Inject constructor(
 
 
     // =================================================
+    // Update Work
+    // =================================================
+
+    /**
+     * Updates the WorkItem currently being edited.
+     *
+     * The existing WorkItem ID is preserved.
+     */
+    @RequiresApi(Build.VERSION_CODES.O)
+    fun updateWork() {
+
+        if (
+            _uiState.value.isSaving
+        ) {
+
+            return
+        }
+
+
+        val state =
+            _uiState.value
+
+
+        // ---------------------------------------------
+        // Verify Edit Mode
+        // ---------------------------------------------
+
+        if (
+            !state.isEditMode
+        ) {
+
+            _uiState.update { currentState ->
+
+                currentState.copy(
+
+                    errorMessage =
+                        "Unable to update work: form is not in edit mode."
+                )
+            }
+
+            return
+        }
+
+
+        // ---------------------------------------------
+        // Get Existing ID
+        // ---------------------------------------------
+
+        val workItemId =
+            state.editingWorkItemId
+
+
+        if (
+            workItemId.isNullOrBlank()
+        ) {
+
+            _uiState.update { currentState ->
+
+                currentState.copy(
+
+                    errorMessage =
+                        "Unable to update work: work ID is missing."
+                )
+            }
+
+            return
+        }
+
+
+        // ---------------------------------------------
+        // Validate
+        // ---------------------------------------------
+
+        val validationError =
+            validate(
+                state
+            )
+
+
+        if (
+            validationError != null
+        ) {
+
+            _uiState.update { currentState ->
+
+                currentState.copy(
+
+                    errorMessage =
+                        validationError
+                )
+            }
+
+            return
+        }
+
+
+        viewModelScope.launch {
+
+            _uiState.update { currentState ->
+
+                currentState.copy(
+
+                    isSaving =
+                        true,
+
+                    errorMessage =
+                        null,
+
+                    isCreated =
+                        false,
+
+                    isUpdated =
+                        false
+                )
+            }
+
+
+            try {
+
+                // -----------------------------------------
+                // Get Existing WorkItem
+                // -----------------------------------------
+
+                val existingWorkResult =
+                    workRepository
+                        .getWorkItem(
+                            workItemId =
+                                workItemId
+                        )
+
+
+                val existingWork =
+                    existingWorkResult
+                        .getOrElse { error ->
+
+                            throw error
+                        }
+
+
+                if (
+                    existingWork == null
+                ) {
+
+                    throw IllegalStateException(
+                        "Unable to find the work item being edited."
+                    )
+                }
+
+
+                // -----------------------------------------
+                // Build Updated WorkItem
+                // -----------------------------------------
+
+                val updatedWork =
+                    buildWorkItem(
+
+                        state =
+                            state,
+
+                        id =
+                            existingWork.id,
+
+                        portfolioId =
+                            existingWork.portfolioId,
+
+                        userId =
+                            existingWork.userId,
+
+                        originalWorkItem =
+                            existingWork
+                    )
+
+
+                // -----------------------------------------
+                // Update
+                // -----------------------------------------
+
+                val result =
+                    workRepository
+                        .updateWork(
+                            workItem =
+                                updatedWork
+                        )
+
+
+                // -----------------------------------------
+                // Result
+                // -----------------------------------------
+
+                result
+                    .onSuccess { savedWork ->
+
+                        _uiState.update { currentState ->
+
+                            currentState.copy(
+
+                                isSaving =
+                                    false,
+
+                                isUpdated =
+                                    true,
+
+                                isCreated =
+                                    false,
+
+                                editingWorkItemId =
+                                    savedWork.id,
+
+                                editingWorkItem =
+                                    savedWork,
+
+                                errorMessage =
+                                    null
+                            )
+                        }
+                    }
+
+                    .onFailure { error ->
+
+                        _uiState.update { currentState ->
+
+                            currentState.copy(
+
+                                isSaving =
+                                    false,
+
+                                isUpdated =
+                                    false,
+
+                                errorMessage =
+                                    error.message
+                                        ?: "Unable to update work."
+                            )
+                        }
+                    }
+
+            }
+
+            catch (
+                error: Throwable
+            ) {
+
+                _uiState.update { currentState ->
+
+                    currentState.copy(
+
+                        isSaving =
+                            false,
+
+                        isUpdated =
+                            false,
+
+                        errorMessage =
+                            error.message
+                                ?: "Unable to update work."
+                    )
+                }
+            }
+        }
+    }
+
+
+    // =================================================
+    // Build WorkItem
+    // =================================================
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun buildWorkItem(
+
+        state: CreateWorkUiState,
+
+        id: String,
+
+        portfolioId: String,
+
+        userId: String,
+
+        originalWorkItem: WorkItem?
+
+    ): WorkItem {
+
+        return WorkItem(
+
+            // ---------------------------------------------
+            // Identity
+            // ---------------------------------------------
+
+            id =
+                id,
+
+            portfolioId =
+                portfolioId.trim(),
+
+            userId =
+                userId,
+
+
+            // ---------------------------------------------
+            // Basic Information
+            // ---------------------------------------------
+
+            title =
+                state.title.trim(),
+
+            subtitle =
+                state.subtitle
+                    ?.trim()
+                    ?.takeIf {
+                        it.isNotBlank()
+                    },
+
+            shortDescription =
+                state.shortDescription
+                    ?.trim()
+                    ?.takeIf {
+                        it.isNotBlank()
+                    },
+
+            detailedDescription =
+                state.detailedDescription
+                    ?.trim()
+                    ?.takeIf {
+                        it.isNotBlank()
+                    },
+
+
+            // ---------------------------------------------
+            // Work Type
+            // ---------------------------------------------
+
+            workType =
+                state.workType,
+
+
+            // ---------------------------------------------
+            // Image
+            // ---------------------------------------------
+
+            workImage =
+                state.workImage
+                    ?.trim()
+                    ?.takeIf {
+                        it.isNotBlank()
+                    },
+
+
+            // ---------------------------------------------
+            // Link
+            // ---------------------------------------------
+
+            workLinkTitle =
+                state.workLinkTitle
+                    ?.trim()
+                    ?.takeIf {
+                        it.isNotBlank()
+                    },
+
+            workLink =
+                state.workLink
+                    ?.trim()
+                    ?.takeIf {
+                        it.isNotBlank()
+                    },
+
+
+            // ---------------------------------------------
+            // Technologies
+            // ---------------------------------------------
+
+            technologies =
+                state.technologies
+                    .map {
+                        it.trim()
+                    }
+                    .filter {
+                        it.isNotBlank()
+                    },
+
+
+            // ---------------------------------------------
+            // Additional Details
+            // ---------------------------------------------
+
+            additionalDetails =
+                state.additionalDetails
+                    .mapKeys { (key, _) ->
+
+                        key.trim()
+                    }
+                    .mapValues { (_, value) ->
+
+                        value.trim()
+                    }
+                    .filterKeys {
+
+                        it.isNotBlank()
+                    },
+
+
+            // ---------------------------------------------
+            // Status
+            // ---------------------------------------------
+
+            status =
+                state.status
+                    ?.trim()
+                    ?.takeIf {
+                        it.isNotBlank()
+                    },
+
+
+            // ---------------------------------------------
+            // Ordering
+            // ---------------------------------------------
+
+            displayOrder =
+                originalWorkItem
+                    ?.displayOrder
+                    ?: 0,
+
+
+            // ---------------------------------------------
+            // Portfolio State
+            // ---------------------------------------------
+
+            isPinned =
+                state.isPinned,
+
+            isPublic =
+                state.isPublic,
+
+
+            // ---------------------------------------------
+            // Engagement
+            // ---------------------------------------------
+
+            isLiked =
+                originalWorkItem
+                    ?.isLiked
+                    ?: false,
+
+            totalViews =
+                originalWorkItem
+                    ?.totalViews
+                    ?: 0,
+
+            totalLikes =
+                originalWorkItem
+                    ?.totalLikes
+                    ?: 0,
+
+
+            // ---------------------------------------------
+            // Timestamps
+            // ---------------------------------------------
+
+            // ---------------------------------------------
+// Timestamps
+// ---------------------------------------------
+
+
+
+            createdAt =
+                originalWorkItem
+                    ?.createdAt
+                    ?: java.time.Instant
+                        .now()
+                        .toString(),
+
+            updatedAt =
+                java.time.Instant
+                    .now()
+                    .toString()
+        )
+    }
+
+
+    // =================================================
     // Validation
     // =================================================
 
@@ -670,10 +1507,13 @@ class CreateWorkViewModel @Inject constructor(
         state: CreateWorkUiState
     ): String? {
 
-        if (state.title.isBlank()) {
+        if (
+            state.title.isBlank()
+        ) {
 
             return "Please enter a title."
         }
+
 
         if (
             state.detailedDescription
@@ -682,6 +1522,7 @@ class CreateWorkViewModel @Inject constructor(
 
             return "Please enter a description."
         }
+
 
         return null
     }

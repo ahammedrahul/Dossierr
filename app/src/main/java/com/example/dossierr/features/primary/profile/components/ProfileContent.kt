@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.Article
 import androidx.compose.material.icons.outlined.Collections
 import androidx.compose.material.icons.outlined.SmartDisplay
@@ -272,7 +273,7 @@ private fun ProfileContentType.icon(): ImageVector {
     return when (this) {
 
         ProfileContentType.POSTS ->
-            Icons.Outlined.Article
+            Icons.AutoMirrored.Outlined.Article
 
         ProfileContentType.IMAGES ->
             Icons.Outlined.Collections

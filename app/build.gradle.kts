@@ -46,6 +46,18 @@ android {
             "\"${localProperties.getProperty("SUPABASE_KEY", "")}\""
         )
 
+        buildConfigField(
+            "String",
+            "CLOUDINARY_CLOUD_NAME",
+            "\"${localProperties.getProperty("CLOUDINARY_CLOUD_NAME", "")}\""
+        )
+
+        buildConfigField(
+            "String",
+            "CLOUDINARY_UPLOAD_PRESET",
+            "\"${localProperties.getProperty("CLOUDINARY_UPLOAD_PRESET", "")}\""
+        )
+
 
     }
 
@@ -141,6 +153,7 @@ dependencies {
     // Hilt
     // ----------------------------
     implementation(libs.hilt.android)
+    implementation(libs.volley)
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
 
@@ -174,6 +187,19 @@ dependencies {
     implementation(libs.supabase.postgrest)
     implementation(libs.supabase.storage)
     implementation(libs.supabase.realtime)
+
+    // ----------------------------
+// Cloudinary
+// ----------------------------
+
+    implementation("com.cloudinary:cloudinary-android:3.1.2")
+
+
+    // ----------------------------
+// Image Cropping
+// ----------------------------
+
+    implementation("com.github.yalantis:ucrop:2.2.11-native")
 
 // ----------------------------
 // Ktor

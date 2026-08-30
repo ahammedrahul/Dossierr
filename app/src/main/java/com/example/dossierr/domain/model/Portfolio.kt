@@ -59,9 +59,23 @@ data class Portfolio(
     val portfolioProfileImageUrl: String? = null,
 
     /**
+     * Cloudinary public ID for the portfolio profile image.
+     *
+     * Used when replacing or deleting the image.
+     */
+    val portfolioProfileImagePublicId: String? = null,
+
+    /**
      * Portfolio cover/banner image.
      */
     val coverImageUrl: String? = null,
+
+    /**
+     * Cloudinary public ID for the portfolio cover image.
+     *
+     * Used when replacing or deleting the image.
+     */
+    val coverImagePublicId: String? = null,
 
     /**
      * Portfolio achievement/level.
@@ -241,13 +255,65 @@ data class Portfolio(
      * If the user has not customized the order,
      * enabledSections is used instead.
      */
+    // =================================================
+// Ordered Sections
+// =================================================
+
+    /**
+     * Returns the sections in the order
+     * they should appear in the UI.
+     *
+     * Default order:
+     *
+     * Education
+     * Skills
+     * Projects
+     * Certificates
+     * Achievements
+     * Other
+     *
+     * If the user has explicitly customized
+     * the section order, that custom order
+     * is respected.
+     */
     fun getOrderedSections():
             List<PortfolioSectionType> {
 
+        // =================================================
+        // User has NOT customized the order
+        // =================================================
+
         if (sectionOrder.isEmpty()) {
 
-            return enabledSections
+            val defaultOrder = listOf(
+
+                PortfolioSectionType.EDUCATION,
+
+                PortfolioSectionType.SKILLS,
+
+                PortfolioSectionType.PROJECTS,
+
+                PortfolioSectionType.CERTIFICATIONS,
+
+                PortfolioSectionType.ACHIEVEMENTS,
+
+
+            )
+
+            return defaultOrder.filter { section ->
+
+                section in enabledSections
+            } +
+                    enabledSections.filter { section ->
+
+                        section !in defaultOrder
+                    }
         }
+
+
+        // =================================================
+        // User HAS customized the order
+        // =================================================
 
         val orderedEnabledSections =
             sectionOrder.filter { section ->
@@ -255,11 +321,17 @@ data class Portfolio(
                 section in enabledSections
             }
 
+
+        // =================================================
+        // Sections not present in custom order
+        // =================================================
+
         val remainingSections =
             enabledSections.filter { section ->
 
                 section !in orderedEnabledSections
             }
+
 
         return orderedEnabledSections +
                 remainingSections

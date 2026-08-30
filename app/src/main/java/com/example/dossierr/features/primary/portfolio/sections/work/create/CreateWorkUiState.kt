@@ -1,14 +1,40 @@
 package com.example.dossierr.features.primary.portfolio.sections.work.create
 
+import com.example.dossierr.domain.model.WorkItem
 import com.example.dossierr.domain.model.WorkItemType
 
 /**
- * Complete UI state for creating a WorkItem.
+ * Complete UI state for creating OR updating a WorkItem.
  *
- * This state matches the current work_items
- * database structure.
+ * CREATE MODE
+ *      isEditMode = false
+ *      editingWorkItemId = null
+ *      editingWorkItem = null
+ *
+ * EDIT MODE
+ *      isEditMode = true
+ *      editingWorkItemId = existing ID
+ *      editingWorkItem = existing WorkItem
+ *
+ * The same CreateWorkScreen is used for both modes.
  */
 data class CreateWorkUiState(
+
+    // =================================================
+    // Mode
+    // =================================================
+
+    val isEditMode: Boolean = false,
+
+    val editingWorkItemId: String? = null,
+
+    /**
+     * Complete existing WorkItem being edited.
+     *
+     * Null in create mode.
+     */
+    val editingWorkItem: WorkItem? = null,
+
 
     // =================================================
     // Basic Information
@@ -30,16 +56,6 @@ data class CreateWorkUiState(
     // Technologies
     // =================================================
 
-    /**
-     * Multiple technologies can be added.
-     *
-     * Example:
-     *
-     * Kotlin
-     * Jetpack Compose
-     * Supabase
-     * Firebase
-     */
     val technologies: List<String> =
         emptyList(),
 
@@ -64,12 +80,6 @@ data class CreateWorkUiState(
     // Additional Details
     // =================================================
 
-    /**
-     * Flexible additional information.
-     *
-     * This will eventually be stored
-     * inside the Supabase jsonb column.
-     */
     val additionalDetails: Map<String, String> =
         emptyMap(),
 
@@ -94,9 +104,24 @@ data class CreateWorkUiState(
     // UI State
     // =================================================
 
+    /**
+     * True while loading, creating, or updating.
+     */
     val isSaving: Boolean = false,
 
+    /**
+     * Error generated while loading,
+     * creating, or updating.
+     */
     val errorMessage: String? = null,
 
-    val isCreated: Boolean = false
+    /**
+     * True after successful creation.
+     */
+    val isCreated: Boolean = false,
+
+    /**
+     * True after successful update.
+     */
+    val isUpdated: Boolean = false
 )

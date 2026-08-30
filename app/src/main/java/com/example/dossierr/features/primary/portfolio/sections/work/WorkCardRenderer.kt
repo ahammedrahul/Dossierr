@@ -25,97 +25,381 @@ import com.example.dossierr.features.primary.portfolio.sections.work.cards.Softw
  * Everything else
  *      -> DefaultWorkCard
  *
- * More specialized cards can be added later
- * without changing WorkSection or PortfolioScreen.
+ * Owner-only actions:
+ *
+ * - Update
+ * - Delete
+ *
+ * are available only when isOwner == true.
+ *
+ * The actual visibility of the 3-dot menu
+ * is handled by the individual card.
+ *
+ * Supabase RLS must still protect the
+ * actual update/delete operations.
  */
 @Composable
 fun WorkCardRenderer(
+
+    // =================================================
+    // Work Item
+    // =================================================
+
     workItem: WorkItem,
+
+
+    // =================================================
+    // Ownership
+    // =================================================
+
+    /**
+     * True when the currently authenticated user
+     * owns the portfolio containing this work item.
+     *
+     * Owner:
+     *      -> 3-dot menu can be displayed
+     *      -> Update available
+     *      -> Delete available
+     *
+     * Visitor:
+     *      -> 3-dot menu hidden
+     *      -> Update unavailable
+     *      -> Delete unavailable
+     */
+    isOwner: Boolean,
+
+
+    // =================================================
+    // Card Click
+    // =================================================
+
     onWorkItemClick: (WorkItem) -> Unit,
+
+
+    // =================================================
+    // Like
+    // =================================================
+
     onLikeClick: (WorkItem) -> Unit,
+
+
+    // =================================================
+    // Repository
+    // =================================================
+
     onRepositoryClick: (WorkItem) -> Unit,
+
+
+    // =================================================
+    // External Link
+    // =================================================
+
     onExternalLinkClick: (WorkItem) -> Unit,
+
+
+    // =================================================
+    // Update
+    // =================================================
+
+    onUpdateClick: (WorkItem) -> Unit,
+
+
+    // =================================================
+    // Delete
+    // =================================================
+
+    onDeleteClick: (WorkItem) -> Unit,
+
+
+    // =================================================
+    // Modifier
+    // =================================================
+
     modifier: Modifier = Modifier
+
 ) {
 
     when (workItem.workType) {
 
-        // =============================================
+
+        // =================================================
         // Software Project
-        // =============================================
+        // =================================================
 
         WorkItemType.SOFTWARE_PROJECT -> {
 
             SoftwareProjectCard(
-                workItem = workItem,
+
+                workItem =
+                    workItem,
+
+
+                // -------------------------------------------------
+                // Ownership
+                // -------------------------------------------------
+
+                isOwner =
+                    isOwner,
+
+
+                // -------------------------------------------------
+                // Card Click
+                // -------------------------------------------------
 
                 onClick = {
-                    onWorkItemClick(workItem)
+
+                    onWorkItemClick(
+                        workItem
+                    )
                 },
+
+
+                // -------------------------------------------------
+                // Like
+                // -------------------------------------------------
 
                 onLikeClick = {
-                    onLikeClick(workItem)
+
+                    onLikeClick(
+                        workItem
+                    )
                 },
+
+
+                // -------------------------------------------------
+                // Repository
+                // -------------------------------------------------
 
                 onRepositoryClick = {
-                    onRepositoryClick(workItem)
+
+                    onRepositoryClick(
+                        workItem
+                    )
                 },
+
+
+                // -------------------------------------------------
+                // External Link
+                // -------------------------------------------------
 
                 onExternalLinkClick = {
-                    onExternalLinkClick(workItem)
+
+                    onExternalLinkClick(
+                        workItem
+                    )
                 },
 
-                modifier = modifier
+
+                // -------------------------------------------------
+                // Update
+                // -------------------------------------------------
+
+                onUpdateClick = {
+
+                    onUpdateClick(
+                        workItem
+                    )
+                },
+
+
+                // -------------------------------------------------
+                // Delete
+                // -------------------------------------------------
+
+                onDeleteClick = {
+
+                    onDeleteClick(
+                        workItem
+                    )
+                },
+
+
+                // -------------------------------------------------
+                // Modifier
+                // -------------------------------------------------
+
+                modifier =
+                    modifier
             )
         }
 
-        // =============================================
+
+        // =================================================
         // Engineering Project
-        // =============================================
+        // =================================================
 
         WorkItemType.ENGINEERING_PROJECT -> {
 
             EngineeringProjectCard(
-                workItem = workItem,
+
+                workItem =
+                    workItem,
+
+
+                // -------------------------------------------------
+                // Ownership
+                // -------------------------------------------------
+
+                isOwner =
+                    isOwner,
+
+
+                // -------------------------------------------------
+                // Card Click
+                // -------------------------------------------------
 
                 onClick = {
-                    onWorkItemClick(workItem)
+
+                    onWorkItemClick(
+                        workItem
+                    )
                 },
+
+
+                // -------------------------------------------------
+                // Like
+                // -------------------------------------------------
 
                 onLikeClick = {
-                    onLikeClick(workItem)
+
+                    onLikeClick(
+                        workItem
+                    )
                 },
+
+
+                // -------------------------------------------------
+                // Repository
+                // -------------------------------------------------
 
                 onRepositoryClick = {
-                    onRepositoryClick(workItem)
+
+                    onRepositoryClick(
+                        workItem
+                    )
                 },
+
+
+                // -------------------------------------------------
+                // External Link
+                // -------------------------------------------------
 
                 onExternalLinkClick = {
-                    onExternalLinkClick(workItem)
+
+                    onExternalLinkClick(
+                        workItem
+                    )
                 },
 
-                modifier = modifier
+
+                // -------------------------------------------------
+                // Update
+                // -------------------------------------------------
+
+                onUpdateClick = {
+
+                    onUpdateClick(
+                        workItem
+                    )
+                },
+
+
+                // -------------------------------------------------
+                // Delete
+                // -------------------------------------------------
+
+                onDeleteClick = {
+
+                    onDeleteClick(
+                        workItem
+                    )
+                },
+
+
+                // -------------------------------------------------
+                // Modifier
+                // -------------------------------------------------
+
+                modifier =
+                    modifier
             )
         }
 
-        // =============================================
-        // Default
-        // =============================================
+
+        // =================================================
+        // Default Work
+        // =================================================
 
         else -> {
 
             DefaultWorkCard(
-                workItem = workItem,
+
+                workItem =
+                    workItem,
+
+
+                // -------------------------------------------------
+                // Ownership
+                // -------------------------------------------------
+
+                isOwner =
+                    isOwner,
+
+
+                // -------------------------------------------------
+                // Card Click
+                // -------------------------------------------------
 
                 onClick = {
-                    onWorkItemClick(workItem)
+
+                    onWorkItemClick(
+                        workItem
+                    )
                 },
+
+
+                // -------------------------------------------------
+                // Like
+                // -------------------------------------------------
 
                 onLikeClick = {
-                    onLikeClick(workItem)
+
+                    onLikeClick(
+                        workItem
+                    )
                 },
 
-                modifier = modifier
+
+                // -------------------------------------------------
+                // Update
+                // -------------------------------------------------
+
+                onUpdateClick = {
+
+                    onUpdateClick(
+                        workItem
+                    )
+                },
+
+
+                // -------------------------------------------------
+                // Delete
+                // -------------------------------------------------
+
+                onDeleteClick = {
+
+                    onDeleteClick(
+                        workItem
+                    )
+                },
+
+
+                // -------------------------------------------------
+                // Modifier
+                // -------------------------------------------------
+
+                modifier =
+                    modifier
             )
         }
     }

@@ -2,11 +2,13 @@ package com.example.dossierr.di
 
 import com.example.dossierr.data.repository.AuthRepositoryImpl
 import com.example.dossierr.data.repository.EducationRepositoryImpl
+import com.example.dossierr.data.repository.MediaRepositoryImpl
 import com.example.dossierr.data.repository.PortfolioRepositoryImpl
 import com.example.dossierr.data.repository.UserRepositoryImpl
 import com.example.dossierr.data.repository.WorkRepositoryImpl
 import com.example.dossierr.domain.repository.AuthRepository
 import com.example.dossierr.domain.repository.EducationRepository
+import com.example.dossierr.domain.repository.MediaRepository
 import com.example.dossierr.domain.repository.PortfolioRepository
 import com.example.dossierr.domain.repository.UserRepository
 import com.example.dossierr.domain.repository.WorkRepository
@@ -63,6 +65,7 @@ abstract class RepositoryModule {
         implementation: WorkRepositoryImpl
     ): WorkRepository
 
+
     // =================================================
     // Education Repository
     // =================================================
@@ -72,4 +75,15 @@ abstract class RepositoryModule {
     abstract fun bindEducationRepository(
         implementation: EducationRepositoryImpl
     ): EducationRepository
+
+
+    // =================================================
+    // Media Repository
+    // =================================================
+
+    @Binds
+    @Singleton
+    abstract fun bindMediaRepository(
+        implementation: MediaRepositoryImpl
+    ): MediaRepository
 }

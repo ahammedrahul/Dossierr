@@ -39,9 +39,9 @@ data class PortfolioDto(
     @SerialName("about")
     val about: String = "",
 
-    // =================================================
-    // Portfolio Images
-    // =================================================
+// =================================================
+// Portfolio Images
+// =================================================
 
     /**
      * Portfolio-specific profile image.
@@ -52,10 +52,26 @@ data class PortfolioDto(
     val portfolioProfileImageUrl: String? = null,
 
     /**
+     * Cloudinary public ID for the portfolio profile image.
+     *
+     * Used when replacing or deleting the image.
+     */
+    @SerialName("portfolio_profile_image_public_id")
+    val portfolioProfileImagePublicId: String? = null,
+
+    /**
      * Portfolio cover/banner image.
      */
     @SerialName("cover_image_url")
     val coverImageUrl: String? = null,
+
+    /**
+     * Cloudinary public ID for the portfolio cover image.
+     *
+     * Used when replacing or deleting the image.
+     */
+    @SerialName("cover_image_public_id")
+    val coverImagePublicId: String? = null,
 
     // =================================================
     // Portfolio Status
