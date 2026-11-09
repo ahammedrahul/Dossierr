@@ -4,6 +4,7 @@ package com.example.dossierr.features.splash.intro.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,9 +23,9 @@ import androidx.compose.ui.unit.dp
 
 private val DarkAquaGradient = Brush.horizontalGradient(
     colors = listOf(
-        Color(0xFF00695C),
-        Color(0xFF00897B),
-        Color(0xFF00A896)
+        Color(0xFF0083B0),
+        Color(0xFF0083B0),
+        Color(0xFF0083B0)
     )
 )
 
@@ -51,7 +52,7 @@ fun IntroBottomControls(
             ) {
                 Text(
                     text = "Skip",
-                    color = Color(0xFF00695C)
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 

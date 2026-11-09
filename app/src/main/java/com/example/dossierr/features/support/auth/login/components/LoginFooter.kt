@@ -28,7 +28,7 @@ fun LoginFooter(
 
             Text(
                 text = "Don't have an account?",
-                color = Color(0xFF000000)
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             TextButton(
@@ -36,7 +36,7 @@ fun LoginFooter(
             ) {
                 Text(
                     text = "Create Account",
-                    color = Color(0xFF1976D2)
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -44,7 +44,7 @@ fun LoginFooter(
         Text(
             text = "By continuing you agree to our Terms & Privacy Policy.",
             style = MaterialTheme.typography.bodySmall,
-            color = Color.Black
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }

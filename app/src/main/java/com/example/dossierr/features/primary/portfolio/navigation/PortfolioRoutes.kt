@@ -11,22 +11,6 @@ object PortfolioRoutes {
 
 
     // =================================================
-    // Create Portfolio
-    // =================================================
-
-    const val CREATE =
-        "portfolio/create"
-
-
-    // =================================================
-    // Edit Portfolio
-    // =================================================
-
-    const val EDIT =
-        "portfolio/edit/{portfolioId}"
-
-
-    // =================================================
     // Create Work
     // =================================================
 
@@ -75,17 +59,8 @@ object PortfolioRoutes {
     const val DOCUMENT_PREVIEW =
         "portfolio/document-preview/{documentId}"
 
-
-    // =================================================
-    // Edit Portfolio Route Builder
-    // =================================================
-
-    fun edit(
-        portfolioId: String
-    ): String {
-
-        return "portfolio/edit/$portfolioId"
-    }
+    const val CERTIFICATE_FORM =
+        "portfolio/certificate-form/{userId}?certificateId={certificateId}"
 
 
     // =================================================
@@ -149,7 +124,13 @@ object PortfolioRoutes {
     fun documentPreview(
         documentId: String
     ): String {
-
         return "portfolio/document-preview/$documentId"
     }
+
+    fun certificateForm(userId: String, certificateId: String? = null): String =
+        if (certificateId.isNullOrBlank()) {
+            "portfolio/certificate-form/$userId"
+        } else {
+            "portfolio/certificate-form/$userId?certificateId=$certificateId"
+        }
 }

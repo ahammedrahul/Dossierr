@@ -62,8 +62,7 @@ class VerifyEmailViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = exception.message
-                            ?: "Unable to check verification status."
+                        errorMessage = "Unable to check verification status."
                     )
                 }
             }

@@ -1,10 +1,14 @@
 package com.example.dossierr.app.main
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -14,17 +18,21 @@ import com.example.dossierr.core.ui.components.AppBottomBar
 import com.example.dossierr.core.ui.components.AppTopBar
 import com.example.dossierr.features.primary.profile.components.LogoutConfirmationDialog
 import com.example.dossierr.features.primary.profile.components.ProfileMenuSheet
+import com.example.dossierr.features.primary.profile.ProfileAvatarViewModel
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.delay
 import com.example.dossierr.features.support.auth.logout.LogoutViewModel
 @Composable
 fun MainScreen(
     onSearchClick: () -> Unit = {},
     onNotificationsClick: () -> Unit = {},
     onProfileDetailsClick: () -> Unit = {},
-    onLogoutClick: () -> Unit = {}
+    onLogoutClick: () -> Unit = {},
+    isDarkTheme: Boolean = false,
+    onThemeChange: (Boolean) -> Unit = {},
+    startDestination: String = Routes.HOME
 ) {
 
     // =================================================
@@ -32,8 +40,11 @@ fun MainScreen(
     // =================================================
 
     val mainNavController = rememberNavController()
+    val context = LocalContext.current
 
     val logoutViewModel: LogoutViewModel = hiltViewModel()
+    val profileAvatarViewModel: ProfileAvatarViewModel = hiltViewModel()
+    val profileAvatarUrl by profileAvatarViewModel.avatarUrl.collectAsStateWithLifecycle()
 
     val logoutUiState by logoutViewModel
         .uiState
@@ -50,6 +61,7 @@ fun MainScreen(
     var showLogoutDialog by remember {
         mutableStateOf(false)
     }
+    var barsVisible by remember { mutableStateOf(true) }
 
 
     // =================================================
@@ -64,6 +76,16 @@ fun MainScreen(
 
     val isProfileScreen =
         currentRoute == Routes.PROFILE
+    val isPortfolioScreen = currentRoute == Routes.PORTFOLIO
+    val isSearchOrPublicPortfolio = currentRoute == Routes.SEARCH || currentRoute == Routes.PUBLIC_PORTFOLIO
+
+    LaunchedEffect(currentRoute) {
+        barsVisible = true
+    }
+
+    val onScrollDirectionChange: (Boolean) -> Unit = { isScrollingUp ->
+        barsVisible = isScrollingUp
+    }
 
     // =================================================
     // Scaffold
@@ -71,37 +93,45 @@ fun MainScreen(
 
     Scaffold(
 
-        containerColor = Color.White,
+        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant,
 
         topBar = {
-
-            AppTopBar(
-
-                showProfileMenu = isProfileScreen,
-
-                onSearchClick = onSearchClick,
-
-                onNotificationsClick = onNotificationsClick,
-
-                onProfileMenuClick = {
-
-                    if (isProfileScreen) {
-                        showProfileMenu = true
+            AnimatedVisibility(
+                visible = !isSearchOrPublicPortfolio && (!isPortfolioScreen || barsVisible),
+                enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut()
+            ) {
+                AppTopBar(
+                    showProfileMenu = isProfileScreen,
+                    showMessagesAction = currentRoute == Routes.HOME,
+                    onMessagesClick = { mainNavController.navigate(Routes.MESSAGES) },
+                    onNotificationsClick = onNotificationsClick,
+                    onProfileMenuClick = {
+                        if (isProfileScreen) showProfileMenu = true
                     }
-                }
-            )
+                )
+            }
         },
 
         bottomBar = {
-
-            AppBottomBar(
-
-                currentRoute = currentRoute,
-
-                onNavigate = { route ->
+            AnimatedVisibility(
+                visible = barsVisible,
+                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+            ) {
+                AppBottomBar(
+                    currentRoute = currentRoute,
+                    onSearchClick = { mainNavController.navigate(Routes.SEARCH) { launchSingleTop = true } },
+                    profileAvatarUrl = profileAvatarUrl,
+                    onNavigate = { route ->
 
                     showProfileMenu = false
                     showLogoutDialog = false
+                    barsVisible = true
+
+                    if (currentRoute == Routes.SEARCH || currentRoute == Routes.PUBLIC_PORTFOLIO) {
+                        mainNavController.popBackStack()
+                    }
 
                     mainNavController.navigate(route) {
 
@@ -117,8 +147,9 @@ fun MainScreen(
                             saveState = true
                         }
                     }
-                }
-            )
+                    }
+                )
+            }
         }
 
     ) { innerPadding ->
@@ -127,7 +158,12 @@ fun MainScreen(
 
             navController = mainNavController,
 
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.padding(innerPadding),
+
+            startDestination = startDestination,
+            onHomeScrollDirectionChange = onScrollDirectionChange,
+            onPortfolioScrollDirectionChange = onScrollDirectionChange,
+            onProfileAvatarSelected = profileAvatarViewModel::onAvatarSelected
         )
     }
 
@@ -138,7 +174,8 @@ fun MainScreen(
     if (showProfileMenu && isProfileScreen) {
 
         ProfileMenuSheet(
-
+            isDarkTheme = isDarkTheme,
+            onThemeChange = onThemeChange,
             onDismiss = {
 
                 showProfileMenu = false
@@ -193,9 +230,7 @@ fun MainScreen(
     LaunchedEffect(logoutUiState.isSuccess) {
 
         if (logoutUiState.isSuccess) {
-
-            // Show success message for half a second
-            delay(50)
+            android.widget.Toast.makeText(context, "You have logged out successfully.", android.widget.Toast.LENGTH_SHORT).show()
 
             // Close dialog
             showLogoutDialog = false

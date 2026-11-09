@@ -26,13 +26,22 @@ class WorkRemoteDataSource @Inject constructor(
      */
     suspend fun getPortfolioWork(
         portfolioId: String
-    ): List<WorkItemDto> {
+    ): List<WorkItemDto> = workRemoteService.getPortfolioWork(portfolioId)
 
-        return workRemoteService
-            .getPortfolioWork(
-                portfolioId = portfolioId
-            )
-    }
+    suspend fun getHomeFeed(
+        cursorCreatedAt: String?,
+        cursorId: String?,
+        pageSize: Int,
+        excludeUserId: String
+    ): List<WorkItemDto> = workRemoteService.getHomeFeed(cursorCreatedAt, cursorId, pageSize, excludeUserId)
+
+    suspend fun getWorkItemInteractions(workItemIds: Set<String>) = workRemoteService.getWorkItemInteractions(workItemIds)
+    suspend fun setWorkLike(workItemId: String, isLiked: Boolean): Int = workRemoteService.setWorkLike(workItemId, isLiked)
+    suspend fun setWorkBookmark(workItemId: String, isSaved: Boolean) = workRemoteService.setWorkBookmark(workItemId, isSaved)
+    suspend fun reportWorkItem(workItemId: String) = workRemoteService.reportWorkItem(workItemId)
+    suspend fun getWorkItemComments(workItemId: String) = workRemoteService.getWorkItemComments(workItemId)
+    suspend fun createWorkItemComment(workItemId: String, userId: String, body: String) =
+        workRemoteService.createWorkItemComment(workItemId, userId, body)
 
 
     // =================================================

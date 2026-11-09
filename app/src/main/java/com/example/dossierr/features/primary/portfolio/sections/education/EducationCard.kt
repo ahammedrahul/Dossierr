@@ -2,7 +2,6 @@ package com.example.dossierr.features.primary.portfolio.sections.education
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -57,9 +57,6 @@ private val DeepAquaStart = Color(0xFF005F73)
 private val DeepAquaEnd = Color(0xFF0A3C52)
 private val DeepAquaAccent = Color(0xFF007A8C)
 private val AquaWatermark = Color(0xFF007A8C)
-private val SecondaryText = Color(0xFF64748B)
-private val BorderColor = Color(0xFFE2E8F0)
-private val DividerColor = Color(0xFFCBD5E1)
 
 private val DeepAquaGradient = Brush.horizontalGradient(
     colors = listOf(DeepAquaStart, DeepAquaEnd)
@@ -80,23 +77,19 @@ fun EducationCard(
 ) {
     var showMenu by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
     Card(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .border(
-                width = 1.dp,
-                color = BorderColor,
-                shape = RoundedCornerShape(20.dp)
-            )
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.White
+            containerColor = if (isDarkTheme) MaterialTheme.colorScheme.surface.copy(alpha = 0.85f) else Color.White
         ),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = 3.dp
+            defaultElevation = 0.dp
         )
     ) {
         Box(
@@ -108,7 +101,7 @@ fun EducationCard(
             Icon(
                 imageVector = Icons.Outlined.School,
                 contentDescription = null,
-                tint = AquaWatermark.copy(alpha = 0.12f),
+                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                 modifier = Modifier
                     .size(260.dp)
                     .align(Alignment.CenterEnd)
@@ -129,11 +122,11 @@ fun EducationCard(
                     Icon(
                         imageVector = Icons.Outlined.MoreVert,
                         contentDescription = "Education options",
-                        tint = Color(0xFF475569)
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
-                // Custom Styled Dropdown Menu (White floating container)
+                // Custom Styled Dropdown Menu
                 MaterialTheme(
                     shapes = MaterialTheme.shapes.copy(extraSmall = RoundedCornerShape(16.dp))
                 ) {
@@ -142,17 +135,16 @@ fun EducationCard(
                         onDismissRequest = { showMenu = false },
                         offset = DpOffset(x = (-8).dp, y = 0.dp),
                         modifier = Modifier
-                            .background(Color.White)
-                            .border(1.dp, BorderColor, RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.surface)
                             .padding(vertical = 4.dp, horizontal = 6.dp)
                     ) {
-                        // UPDATE ITEM (Aqua Accent Box)
+                        // UPDATE ITEM
                         StyledMenuItem(
                             text = "Update",
                             icon = Icons.Outlined.Edit,
-                            iconBgColor = Color(0xFFE8F6F8),
-                            iconTint = DeepAquaAccent,
-                            textColor = Color(0xFF0F172A),
+                            iconBgColor = MaterialTheme.colorScheme.primaryContainer,
+                            iconTint = MaterialTheme.colorScheme.primary,
+                            textColor = MaterialTheme.colorScheme.onSurface,
                             onClick = {
                                 showMenu = false
                                 onUpdateClick()
@@ -161,16 +153,16 @@ fun EducationCard(
 
                         HorizontalDivider(
                             modifier = Modifier.padding(vertical = 4.dp),
-                            color = BorderColor.copy(alpha = 0.6f)
+                            color = MaterialTheme.colorScheme.outlineVariant
                         )
 
-                        // DELETE ITEM (Soft Red Box Accent)
+                        // DELETE ITEM
                         StyledMenuItem(
                             text = "Delete",
                             icon = Icons.Outlined.Delete,
-                            iconBgColor = Color(0xFFFFEBEE),
-                            iconTint = Color(0xFFD32F2F),
-                            textColor = Color(0xFFD32F2F),
+                            iconBgColor = MaterialTheme.colorScheme.errorContainer,
+                            iconTint = MaterialTheme.colorScheme.error,
+                            textColor = MaterialTheme.colorScheme.error,
                             onClick = {
                                 showMenu = false
                                 showDeleteDialog = true
@@ -206,7 +198,7 @@ fun EducationCard(
                         Text(
                             text = "Documents",
                             style = MaterialTheme.typography.labelLarge,
-                            color = SecondaryText
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
                         visibleDocuments.forEach { document ->
@@ -288,13 +280,14 @@ private fun StyledMenuItem(
 
 @Composable
 private fun DottedDivider() {
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
             .height(1.dp)
     ) {
         drawLine(
-            color = DividerColor,
+            color = dividerColor,
             start = androidx.compose.ui.geometry.Offset(0f, 0f),
             end = androidx.compose.ui.geometry.Offset(size.width, 0f),
             pathEffect = PathEffect.dashPathEffect(

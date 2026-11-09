@@ -1,20 +1,26 @@
 package com.example.dossierr.data.repository
 
+import android.content.Context
 import com.example.dossierr.data.remote.mapper.toDomain
 import com.example.dossierr.data.remote.mapper.toDto
 import com.example.dossierr.data.remote.supabase.database.UserRemoteDataSource
 import com.example.dossierr.domain.model.User
+import com.example.dossierr.domain.model.PublicUserSummary
+import com.example.dossierr.domain.model.IncomingLinkRequest
 import com.example.dossierr.domain.repository.AuthRepository
 import com.example.dossierr.domain.repository.UserRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import java.util.Locale
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class UserRepositoryImpl @Inject constructor(
     private val userRemoteDataSource: UserRemoteDataSource,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    @ApplicationContext private val context: Context
 ) : UserRepository {
 
     // =================================================
@@ -67,6 +73,88 @@ class UserRepositoryImpl @Inject constructor(
                 )
                 ?.toDomain()
         }
+    }
+
+    override suspend fun isUsernameAvailable(username: String): Result<Boolean> {
+        return runCatching {
+            userRemoteDataSource.isUsernameAvailable(username.lowercase(Locale.ROOT))
+        }
+    }
+
+    override suspend fun searchPublicUsers(query: String): Result<List<PublicUserSummary>> = runCatching {
+        userRemoteDataSource.searchPublicUsers(query).map { result ->
+            PublicUserSummary(result.id, result.username.orEmpty(), result.fullName.orEmpty(), result.avatarUrl, result.headline.orEmpty())
+        }
+    }
+
+    override suspend fun getPortfolioRecommendations(limit: Int): Result<List<PublicUserSummary>> = runCatching {
+        userRemoteDataSource.getPortfolioRecommendations(limit).map { result ->
+            PublicUserSummary(result.id, result.username.orEmpty(), result.fullName.orEmpty(), result.avatarUrl, result.headline.orEmpty())
+        }
+    }
+
+    override suspend fun getPublicUsersByIds(userIds: Set<String>): Result<List<PublicUserSummary>> = runCatching {
+        userRemoteDataSource.getPublicUsersByIds(userIds).map { result ->
+            PublicUserSummary(result.id, result.username.orEmpty(), result.fullName.orEmpty(), result.avatarUrl, result.headline.orEmpty())
+        }
+    }
+
+    override suspend fun getPublicUserProfile(userId: String): Result<User?> {
+        return runCatching {
+            userRemoteDataSource.getPublicUserProfile(userId)?.let { profile ->
+                User(
+                    id = profile.id,
+                    email = "",
+                    username = profile.username.orEmpty(),
+                    fullName = profile.fullName.orEmpty(),
+                    avatarUrl = profile.avatarUrl,
+                    headline = profile.headline.orEmpty(),
+                    bio = profile.bio,
+                    location = profile.location.orEmpty(),
+                    profession = profile.profession?.let(com.example.dossierr.domain.model.Profession::fromValue),
+                    skills = profile.skills,
+                    experienceLevel = profile.experienceLevel.orEmpty()
+                )
+            }
+        }
+    }
+
+    override suspend fun sendLinkRequest(targetUserId: String): Result<Boolean> = runCatching {
+        val created = userRemoteDataSource.sendLinkRequest(targetUserId)
+        val userId = authRepository.getCurrentUser()?.id
+        if (!userId.isNullOrBlank()) {
+            val prefs = context.getSharedPreferences("link_request_cache", Context.MODE_PRIVATE)
+            val key = "sent_$userId"
+            val updatedIds = prefs.getStringSet(key, emptySet()).orEmpty().toMutableSet().apply { add(targetUserId) }
+            prefs.edit().putStringSet(key, updatedIds).apply()
+        }
+        created
+    }
+
+    override suspend fun getLocallySentLinkRequestIds(): Result<Set<String>> = runCatching {
+        val userId = authRepository.getCurrentUser()?.id ?: return@runCatching emptySet()
+        context.getSharedPreferences("link_request_cache", Context.MODE_PRIVATE)
+            .getStringSet("sent_$userId", emptySet()).orEmpty().toSet()
+    }
+
+    override suspend fun getIncomingLinkRequests(): Result<List<IncomingLinkRequest>> = runCatching {
+        userRemoteDataSource.getIncomingLinkRequests().map { request ->
+            IncomingLinkRequest(
+                id = request.requestId,
+                senderId = request.senderId,
+                senderName = request.senderFullName.orEmpty().ifBlank { "Dossierr user" },
+                senderUsername = request.senderUsername,
+                createdAt = request.createdAt
+            )
+        }
+    }
+
+    override suspend fun respondToLinkRequest(requestId: String, accept: Boolean): Result<Unit> = runCatching {
+        userRemoteDataSource.respondToLinkRequest(requestId, accept)
+    }
+
+    override suspend fun getLinkedPeopleCount(): Result<Int> = runCatching {
+        userRemoteDataSource.getLinkedPeopleCount()
     }
 
     // =================================================

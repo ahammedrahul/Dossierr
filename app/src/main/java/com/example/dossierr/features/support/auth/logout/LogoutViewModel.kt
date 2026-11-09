@@ -58,12 +58,10 @@ class LogoutViewModel @Inject constructor(
 
                     onFailure = { exception ->
 
-                        println("Logout FAILED: ${exception.message}")
-
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                errorMessage = exception.message
+                                errorMessage = "Unable to sign out right now. Please try again."
                             )
                         }
                     }

@@ -16,18 +16,27 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.NavDestination
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.navigation.NavDestination.Companion.hierarchy
 import com.example.dossierr.features.primary.discover.DiscoverScreen
 import com.example.dossierr.features.primary.home.HomeScreen
+import com.example.dossierr.features.primary.messages.MessagesScreen
 import com.example.dossierr.features.primary.portfolio.navigation.portfolioNavGraph
 import com.example.dossierr.features.primary.profile.ProfileScreen
+import com.example.dossierr.features.support.search.SearchScreen
+import com.example.dossierr.features.support.search.PublicPortfolioScreen
 import kotlin.math.abs
 
 
 @Composable
 fun MainNavGraph(
     navController: NavHostController,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    startDestination: String = Routes.HOME,
+    onHomeScrollDirectionChange: (Boolean) -> Unit = {},
+    onPortfolioScrollDirectionChange: (Boolean) -> Unit = {},
+    onProfileAvatarSelected: (String) -> Unit = {}
 ) {
 
     // =========================================================
@@ -38,7 +47,6 @@ fun MainNavGraph(
 
         listOf(
             Routes.HOME,
-            Routes.DISCOVER,
             Routes.PORTFOLIO,
             Routes.PROFILE
         )
@@ -63,21 +71,15 @@ fun MainNavGraph(
             }
 
             destination.hierarchy.any {
-                it.route == Routes.DISCOVER
+                it.route == Routes.PORTFOLIO
             } -> {
                 1
             }
 
             destination.hierarchy.any {
-                it.route == Routes.PORTFOLIO
-            } -> {
-                2
-            }
-
-            destination.hierarchy.any {
                 it.route == Routes.PROFILE
             } -> {
-                3
+                2
             }
 
             else -> {
@@ -217,7 +219,7 @@ fun MainNavGraph(
 
         NavHost(
             navController = navController,
-            startDestination = Routes.HOME,
+            startDestination = startDestination,
             modifier = swipeModifier,
 
 
@@ -338,13 +340,17 @@ fun MainNavGraph(
                 route = Routes.HOME
             ) {
 
-                HomeScreen()
+                HomeScreen(onScrollDirectionChange = onHomeScrollDirectionChange)
             }
 
 
             // =================================================
             // DISCOVER
             // =================================================
+
+            composable(route = Routes.MESSAGES) {
+                MessagesScreen(onBack = { navController.popBackStack() })
+            }
 
             composable(
                 route = Routes.DISCOVER
@@ -359,9 +365,27 @@ fun MainNavGraph(
             // =================================================
 
             portfolioNavGraph(
-                navController = navController
+                navController = navController,
+                onScrollDirectionChange = onPortfolioScrollDirectionChange
             )
 
+
+            composable(route = Routes.SEARCH) {
+                SearchScreen(
+                    onBack = { navController.popBackStack() },
+                    onUserSelected = { userId -> navController.navigate(Routes.publicPortfolio(userId)) }
+                )
+            }
+
+            composable(
+                route = Routes.PUBLIC_PORTFOLIO,
+                arguments = listOf(navArgument("userId") { type = NavType.StringType })
+            ) { entry ->
+                PublicPortfolioScreen(
+                    userId = entry.arguments?.getString("userId").orEmpty(),
+                    onBack = { navController.popBackStack() }
+                )
+            }
 
             // =================================================
             // PROFILE
@@ -371,7 +395,7 @@ fun MainNavGraph(
                 route = Routes.PROFILE
             ) {
 
-                ProfileScreen()
+                ProfileScreen(onProfileAvatarSelected = onProfileAvatarSelected)
             }
         }
     }
@@ -387,34 +411,7 @@ private fun getRouteIndex(
     routes: List<String>
 ): Int {
 
-    return when {
-
-        destination.hierarchy.any {
-            it.route == routes[0]
-        } -> {
-            0
-        }
-
-        destination.hierarchy.any {
-            it.route == routes[1]
-        } -> {
-            1
-        }
-
-        destination.hierarchy.any {
-            it.route == routes[2]
-        } -> {
-            2
-        }
-
-        destination.hierarchy.any {
-            it.route == routes[3]
-        } -> {
-            3
-        }
-
-        else -> {
-            -1
-        }
+    return routes.indexOfFirst { route ->
+        destination.hierarchy.any { it.route == route }
     }
 }

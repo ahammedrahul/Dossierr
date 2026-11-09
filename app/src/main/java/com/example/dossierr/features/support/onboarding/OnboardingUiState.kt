@@ -3,6 +3,15 @@ package com.example.dossierr.features.support.onboarding
 import com.example.dossierr.domain.model.Category
 import com.example.dossierr.domain.model.Profession
 
+enum class UsernameAvailability {
+    IDLE,
+    INVALID,
+    CHECKING,
+    AVAILABLE,
+    TAKEN,
+    NETWORK_ERROR
+}
+
 data class OnboardingUiState(
 
     // =================================================
@@ -12,10 +21,12 @@ data class OnboardingUiState(
     val currentStep: Int = 0,
 
     // =================================================
-    // Profile Photo
+    // Username
     // =================================================
 
-    val profilePhotoUri: String? = null,
+    val username: String = "",
+
+    val usernameAvailability: UsernameAvailability = UsernameAvailability.IDLE,
 
     // =================================================
     // Basic Profile Information
@@ -59,14 +70,15 @@ data class OnboardingUiState(
 
     val skills: List<String> = emptyList(),
 
-    val experienceLevel: String = "",
+    val experienceLevel: String = "Intermediate",
 
     // =================================================
     // Validation
     // =================================================
 
-    val headlineError: String? = null,
+    val usernameError: String? = null,
 
+    val headlineError: String? = null,
     val categoryError: String? = null,
 
     val professionError: String? = null,
@@ -89,15 +101,13 @@ data class OnboardingUiState(
 
     companion object {
 
-        const val PROFILE_PHOTO_STEP = 0
+        const val BASIC_INFO_STEP = 0
 
-        const val BASIC_INFO_STEP = 1
+        const val SKILLS_STEP = 1
 
-        const val SKILLS_STEP = 2
+        const val EXPERIENCE_STEP = 2
 
-        const val EXPERIENCE_STEP = 3
-
-        const val TOTAL_STEPS = 4
+        const val TOTAL_STEPS = 1
     }
 
     // =================================================

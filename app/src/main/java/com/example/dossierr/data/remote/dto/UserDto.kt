@@ -38,7 +38,7 @@ data class UserDto(
     val bio: String? = null,
 
     @SerialName("location")
-    val location: String = "",
+    val location: String? = null,
 
     // =================================================
     // Professional Information

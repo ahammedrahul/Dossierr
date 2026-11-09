@@ -134,6 +134,8 @@ fun WorkItemDto.toDomain(): WorkItem {
 
         totalLikes = totalLikes,
 
+        totalComments = totalComments,
+
 
         // =================================================
         // Timestamps
@@ -265,6 +267,8 @@ fun WorkItem.toDto(): WorkItemDto {
         totalViews = totalViews,
 
         totalLikes = totalLikes,
+
+        totalComments = totalComments,
 
 
         // =================================================

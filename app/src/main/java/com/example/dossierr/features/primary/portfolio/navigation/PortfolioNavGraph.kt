@@ -10,14 +10,16 @@ import androidx.navigation.navArgument
 
 import com.example.dossierr.features.primary.portfolio.PortfolioScreen
 import com.example.dossierr.features.primary.portfolio.PortfolioViewModel
-import com.example.dossierr.features.primary.portfolio.create.CreatePortfolioScreen
-import com.example.dossierr.features.primary.portfolio.edit.EditPortfolioScreen
+import com.example.dossierr.domain.model.Certificate
+import com.example.dossierr.features.primary.portfolio.sections.certificates.CertificateFormScreen
+import com.example.dossierr.features.primary.portfolio.sections.certificates.CertificateViewModel
 import com.example.dossierr.features.primary.portfolio.sections.education.create.CreateEducationScreen
 import com.example.dossierr.features.primary.portfolio.sections.work.create.CreateWorkScreen
 
 
 fun NavGraphBuilder.portfolioNavGraph(
-    navController: NavHostController
+    navController: NavHostController,
+    onScrollDirectionChange: (Boolean) -> Unit = {}
 ) {
 
     // =================================================
@@ -29,18 +31,7 @@ fun NavGraphBuilder.portfolioNavGraph(
     ) {
 
         PortfolioScreen(
-
-            // =================================================
-            // Create Portfolio
-            // =================================================
-
-            onCreatePortfolioClick = {
-
-                navController.navigate(
-                    PortfolioRoutes.CREATE
-                )
-            },
-
+            onScrollDirectionChange = onScrollDirectionChange,
 
             // =================================================
             // Add Work
@@ -82,13 +73,15 @@ fun NavGraphBuilder.portfolioNavGraph(
             // =================================================
 
             onAddEducationClick = { portfolioId ->
+                navController.navigate(PortfolioRoutes.createEducation(portfolioId))
+            },
 
-                navController.navigate(
+            onAddCertificateClick = { userId ->
+                navController.navigate(PortfolioRoutes.certificateForm(userId))
+            },
 
-                    PortfolioRoutes.createEducation(
-                        portfolioId = portfolioId
-                    )
-                )
+            onEditCertificateClick = { certificate: Certificate ->
+                navController.navigate(PortfolioRoutes.certificateForm(certificate.userId, certificate.id))
             },
 
 
@@ -143,95 +136,6 @@ fun NavGraphBuilder.portfolioNavGraph(
             }
         )
     }
-
-
-    // =================================================
-    // Create Portfolio
-    // =================================================
-
-    composable(
-        route = PortfolioRoutes.CREATE
-    ) {
-
-        CreatePortfolioScreen(
-
-            onBackClick = {
-
-                navController.popBackStack()
-            },
-
-            onPortfolioCreated = { portfolio ->
-
-                navController.navigate(
-
-                    PortfolioRoutes.edit(
-                        portfolioId =
-                            portfolio.id
-                    )
-                )
-            }
-        )
-    }
-
-
-    // =================================================
-    // Edit Portfolio
-    // =================================================
-
-    composable(
-
-        route =
-            PortfolioRoutes.EDIT,
-
-        arguments =
-            listOf(
-
-                navArgument(
-                    "portfolioId"
-                ) {
-
-                    type =
-                        NavType.StringType
-                }
-            )
-
-    ) { backStackEntry ->
-
-        // ---------------------------------------------
-        // Portfolio ID
-        // ---------------------------------------------
-
-        val portfolioId =
-
-            backStackEntry
-                .arguments
-                ?.getString(
-                    "portfolioId"
-                )
-                .orEmpty()
-
-
-        // ---------------------------------------------
-        // Edit Portfolio Screen
-        // ---------------------------------------------
-
-        EditPortfolioScreen(
-
-            portfolioId =
-                portfolioId,
-
-            onBackClick = {
-
-                navController.popBackStack()
-            },
-
-            onPortfolioUpdated = {
-
-                navController.popBackStack()
-            }
-        )
-    }
-
 
 
     // =================================================
@@ -650,6 +554,30 @@ fun NavGraphBuilder.portfolioNavGraph(
         )
     }
 
+
+    composable(
+        route = PortfolioRoutes.CERTIFICATE_FORM,
+        arguments = listOf(
+            navArgument("userId") { type = NavType.StringType },
+            navArgument("certificateId") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            }
+        )
+    ) { entry ->
+        val userId = entry.arguments?.getString("userId").orEmpty()
+        val certificateId = entry.arguments?.getString("certificateId")
+        val portfolioEntry = remember(entry) { navController.getBackStackEntry(PortfolioRoutes.MAIN) }
+        val certificateViewModel: CertificateViewModel = hiltViewModel(portfolioEntry)
+        CertificateFormScreen(
+            userId = userId,
+            certificateId = certificateId,
+            viewModel = certificateViewModel,
+            onBackClick = { navController.popBackStack() },
+            onSaved = { navController.popBackStack() }
+        )
+    }
 
     // =================================================
     // Document Preview

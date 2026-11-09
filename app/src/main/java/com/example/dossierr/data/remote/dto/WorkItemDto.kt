@@ -157,6 +157,9 @@ data class WorkItemDto(
     @SerialName("total_likes")
     val totalLikes: Int = 0,
 
+    @SerialName("total_comments")
+    val totalComments: Int = 0,
+
 
     // =================================================
     // Timestamps

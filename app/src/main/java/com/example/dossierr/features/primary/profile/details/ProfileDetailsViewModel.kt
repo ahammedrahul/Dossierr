@@ -84,8 +84,7 @@ class ProfileDetailsViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                errorMessage = exception.message
-                                    ?: "Unable to load profile details."
+                                errorMessage = "Unable to load profile details."
                             )
                         }
                     }

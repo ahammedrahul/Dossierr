@@ -5,6 +5,8 @@ import androidx.annotation.RequiresApi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 
+import com.example.dossierr.domain.model.Category
+import com.example.dossierr.domain.model.Profession
 import com.example.dossierr.domain.model.WorkItem
 import com.example.dossierr.domain.model.WorkItemType
 import com.example.dossierr.domain.repository.UserRepository
@@ -554,7 +556,7 @@ class CreateWorkViewModel @Inject constructor(
             }
 
             catch (
-                error: Throwable
+                _: Throwable
             ) {
 
                 _uiState.update { currentState ->
@@ -565,8 +567,7 @@ class CreateWorkViewModel @Inject constructor(
                             false,
 
                         errorMessage =
-                            error.message
-                                ?: "Unable to load work item."
+                            "Unable to load work item."
                     )
                 }
             }
@@ -583,19 +584,26 @@ class CreateWorkViewModel @Inject constructor(
      * a completely new WorkItem.
      */
     fun initializeCreateMode() {
+        _uiState.value = CreateWorkUiState(
+            isEditMode = false,
+            isInitializing = true,
+            editingWorkItemId = null,
+            editingWorkItem = null
+        )
 
-        _uiState.value =
-            CreateWorkUiState(
+        viewModelScope.launch {
+            val profession = userRepository.getCurrentUser()
+                .getOrNull()
+                ?.profession
+            val isJournalist = profession == Profession.JOURNALIST ||
+                profession?.category == Category.MEDIA
 
-                isEditMode =
-                    false,
-
-                editingWorkItemId =
-                    null,
-
-                editingWorkItem =
-                    null
+            _uiState.value = CreateWorkUiState(
+                isEditMode = false,
+                isInitializing = false,
+                workType = if (isJournalist) WorkItemType.JOURNALISM_WORK else WorkItemType.PROJECT
             )
+        }
     }
 
 
@@ -989,8 +997,7 @@ class CreateWorkViewModel @Inject constructor(
                                     false,
 
                                 errorMessage =
-                                    error.message
-                                        ?: "Unable to create work."
+                                    "Unable to create work."
                             )
                         }
                     }
@@ -1012,8 +1019,7 @@ class CreateWorkViewModel @Inject constructor(
                             false,
 
                         errorMessage =
-                            error.message
-                                ?: "Unable to create work."
+                            "Unable to create work."
                     )
                 }
             }
@@ -1252,8 +1258,7 @@ class CreateWorkViewModel @Inject constructor(
                                     false,
 
                                 errorMessage =
-                                    error.message
-                                        ?: "Unable to update work."
+                                    "Unable to update work."
                             )
                         }
                     }
@@ -1275,8 +1280,7 @@ class CreateWorkViewModel @Inject constructor(
                             false,
 
                         errorMessage =
-                            error.message
-                                ?: "Unable to update work."
+                            "Unable to update work."
                     )
                 }
             }
@@ -1426,11 +1430,8 @@ class CreateWorkViewModel @Inject constructor(
             // ---------------------------------------------
 
             status =
-                state.status
-                    ?.trim()
-                    ?.takeIf {
-                        it.isNotBlank()
-                    },
+                originalWorkItem?.status
+                    ?: "completed",
 
 
             // ---------------------------------------------

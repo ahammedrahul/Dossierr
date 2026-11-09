@@ -8,11 +8,14 @@ import com.example.dossierr.domain.model.Profession
 import com.example.dossierr.domain.repository.AuthRepository
 import com.example.dossierr.domain.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Locale
 import javax.inject.Inject
 
 @HiltViewModel
@@ -23,7 +26,17 @@ class OnboardingViewModel @Inject constructor(
 
     companion object {
         private const val TAG = "ONBOARDING_DEBUG"
+        private const val USERNAME_ERROR =
+            "Username must contain 3–20 characters and use only letters, numbers and underscores."
+        private const val USERNAME_TAKEN_ERROR =
+            "This username is already taken. Try another one."
+        private const val USERNAME_NETWORK_ERROR =
+            "Unable to check username availability. Please try again."
+        private val USERNAME_PATTERN = Regex("^[a-z0-9_]{3,20}$")
     }
+
+    private var usernameCheckJob: Job? = null
+    private var usernameCheckGeneration = 0
 
     private val _uiState =
         MutableStateFlow(OnboardingUiState())
@@ -32,18 +45,72 @@ class OnboardingViewModel @Inject constructor(
         _uiState.asStateFlow()
 
     // =================================================
-    // Profile Photo
+    // Username
     // =================================================
 
-    fun onProfilePhotoChange(
-        uri: String?
-    ) {
+    fun onUsernameChange(value: String) {
+        val username = value.lowercase(Locale.ROOT)
+        val generation = ++usernameCheckGeneration
+        usernameCheckJob?.cancel()
+
+        val isValid = USERNAME_PATTERN.matches(username)
         _uiState.update { currentState ->
             currentState.copy(
-                profilePhotoUri = uri,
+                username = username,
+                usernameAvailability = when {
+                    username.isEmpty() -> UsernameAvailability.IDLE
+                    !isValid -> UsernameAvailability.INVALID
+                    else -> UsernameAvailability.CHECKING
+                },
+                usernameError = when {
+                    username.isEmpty() -> null
+                    !isValid -> USERNAME_ERROR
+                    else -> null
+                },
                 errorMessage = null
             )
         }
+
+        if (isValid) {
+            usernameCheckJob = viewModelScope.launch {
+                delay(500)
+                checkUsernameAvailability(username, generation)
+            }
+        }
+    }
+
+    private suspend fun checkUsernameAvailability(
+        username: String,
+        generation: Int
+    ): Boolean {
+        val result = userRepository.isUsernameAvailable(username)
+        if (generation != usernameCheckGeneration || _uiState.value.username != username) {
+            return false
+        }
+
+        result.fold(
+            onSuccess = { available ->
+                _uiState.update { currentState ->
+                    currentState.copy(
+                        usernameAvailability = if (available) {
+                            UsernameAvailability.AVAILABLE
+                        } else {
+                            UsernameAvailability.TAKEN
+                        },
+                        usernameError = if (available) null else USERNAME_TAKEN_ERROR
+                    )
+                }
+            },
+            onFailure = {
+                _uiState.update { currentState ->
+                    currentState.copy(
+                        usernameAvailability = UsernameAvailability.NETWORK_ERROR,
+                        usernameError = USERNAME_NETWORK_ERROR
+                    )
+                }
+            }
+        )
+        return result.getOrDefault(false)
     }
 
     // =================================================
@@ -221,47 +288,58 @@ class OnboardingViewModel @Inject constructor(
     // =================================================
 
     fun nextStep() {
+        Log.d(TAG, "nextStep() called. Current step: ${_uiState.value.currentStep}")
 
-        Log.d(
-            TAG,
-            "nextStep() called. Current step: ${_uiState.value.currentStep}"
-        )
-
-        if (!validateCurrentStep()) {
-
-            Log.e(
-                TAG,
-                "Current step validation failed."
-            )
-
+        if (_uiState.value.currentStep == OnboardingUiState.BASIC_INFO_STEP) {
+            continueFromBasicInfo()
             return
         }
 
-        val currentStep =
-            _uiState.value.currentStep
+        if (!validateCurrentStep()) {
+            Log.e(TAG, "Current step validation failed.")
+            return
+        }
 
-        if (
-            currentStep <
-            OnboardingUiState.EXPERIENCE_STEP
-        ) {
+        moveToNextStepOrComplete()
+    }
 
+    private fun continueFromBasicInfo() {
+        val username = _uiState.value.username
+        if (!USERNAME_PATTERN.matches(username)) {
+            usernameCheckJob?.cancel()
+            usernameCheckGeneration++
             _uiState.update { currentState ->
                 currentState.copy(
-                    currentStep =
-                        currentStep + 1,
-                    errorMessage = null
+                    usernameAvailability = UsernameAvailability.INVALID,
+                    usernameError = USERNAME_ERROR
                 )
             }
-
-        } else {
-
-            Log.d(
-                TAG,
-                "Final step reached. Calling completeProfile()."
-            )
-
-            completeProfile()
+            return
         }
+
+        if (_uiState.value.usernameAvailability == UsernameAvailability.AVAILABLE) {
+            if (validateBasicInfo()) moveToNextStepOrComplete()
+            return
+        }
+
+        usernameCheckJob?.cancel()
+        val generation = ++usernameCheckGeneration
+        _uiState.update { currentState ->
+            currentState.copy(
+                usernameAvailability = UsernameAvailability.CHECKING,
+                usernameError = null
+            )
+        }
+        usernameCheckJob = viewModelScope.launch {
+            if (checkUsernameAvailability(username, generation) && validateBasicInfo()) {
+                moveToNextStepOrComplete()
+            }
+        }
+    }
+
+    private fun moveToNextStepOrComplete() {
+        Log.d(TAG, "Basic profile details validated. Creating profile.")
+        completeProfile()
     }
 
     fun previousStep() {
@@ -271,7 +349,7 @@ class OnboardingViewModel @Inject constructor(
 
         if (
             currentStep >
-            OnboardingUiState.PROFILE_PHOTO_STEP
+            OnboardingUiState.BASIC_INFO_STEP
         ) {
 
             _uiState.update { currentState ->
@@ -293,9 +371,6 @@ class OnboardingViewModel @Inject constructor(
         return when (
             _uiState.value.currentStep
         ) {
-
-            OnboardingUiState.PROFILE_PHOTO_STEP ->
-                true
 
             OnboardingUiState.BASIC_INFO_STEP ->
                 validateBasicInfo()
@@ -319,6 +394,12 @@ class OnboardingViewModel @Inject constructor(
 
         val state =
             _uiState.value
+
+        val usernameError = if (USERNAME_PATTERN.matches(state.username)) {
+            null
+        } else {
+            USERNAME_ERROR
+        }
 
         val headlineError =
             if (state.headline.trim().isBlank()) {
@@ -352,13 +433,15 @@ class OnboardingViewModel @Inject constructor(
 
         _uiState.update { currentState ->
             currentState.copy(
+                usernameError = usernameError,
                 headlineError = headlineError,
                 categoryError = categoryError,
                 professionError = professionError
             )
         }
 
-        return headlineError == null &&
+        return usernameError == null &&
+                headlineError == null &&
                 categoryError == null &&
                 professionError == null
     }
@@ -561,9 +644,7 @@ class OnboardingViewModel @Inject constructor(
                         _uiState.update { currentState ->
                             currentState.copy(
                                 isLoading = false,
-                                errorMessage =
-                                    throwable.message
-                                        ?: "Unable to check your profile."
+                                errorMessage = userFacingProfileError(throwable)
                             )
                         }
 
@@ -590,6 +671,7 @@ class OnboardingViewModel @Inject constructor(
                     )
 
                     existingUser.copy(
+                        username = state.username.lowercase(Locale.ROOT),
 
                         // Keep the existing registered name.
                         // If somehow empty, use Auth metadata.
@@ -620,11 +702,12 @@ class OnboardingViewModel @Inject constructor(
                             selectedProfession,
 
                         skills =
-                            state.skills,
+                            state.skills.ifEmpty { existingUser.skills },
 
                         experienceLevel =
-                            state.experienceLevel
-                                .trim()
+                            existingUser.experienceLevel.ifBlank {
+                                state.experienceLevel.trim()
+                            }
                     )
 
                 } else {
@@ -635,6 +718,8 @@ class OnboardingViewModel @Inject constructor(
                     )
 
                     authenticatedUser.copy(
+
+                        username = state.username.lowercase(Locale.ROOT),
 
                         headline =
                             state.headline
@@ -783,13 +868,24 @@ class OnboardingViewModel @Inject constructor(
                         currentState.copy(
                             isLoading = false,
                             isProfileCreated = false,
-                            errorMessage =
-                                throwable.message
-                                    ?: "Unable to save your profile."
+                            errorMessage = userFacingProfileError(throwable)
                         )
                     }
                 }
             )
+        }
+    }
+
+    private fun userFacingProfileError(throwable: Throwable): String {
+        val message = throwable.message.orEmpty().lowercase()
+        return when {
+            ("username" in message || "users_username" in message) &&
+                ("unique" in message || "duplicate" in message || "23505" in message) ->
+                "That username is already in use. Try another one."
+            "network" in message || "timeout" in message || "connect" in message ->
+                "We couldn't reach the server. Check your connection and try again."
+            else ->
+                "We couldn't save your profile. Please try again."
         }
     }
 }

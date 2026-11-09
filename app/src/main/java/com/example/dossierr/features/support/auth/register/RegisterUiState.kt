@@ -24,6 +24,8 @@ data class RegisterUiState(
 
     val confirmPasswordError: String? = null,
 
+    val successMessage: String? = null,
+
     val errorMessage: String? = null,
 
     val isRegistrationSuccessful: Boolean = false

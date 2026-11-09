@@ -19,13 +19,13 @@ import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.StackedBarChart
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,12 +36,6 @@ import com.example.dossierr.domain.model.Education
 // ============================================================
 // COLORS
 // ============================================================
-
-private val DarkText = Color(0xFF111827)
-private val SecondaryText = Color(0xFF64748B)
-private val Aqua = Color(0xFF007C8A)
-private val AquaLight = Color(0xFFE8F7F9)
-private val DividerColor = Color(0xFFD4DDE2)
 
 // ============================================================
 // EDUCATION DETAILS
@@ -67,14 +61,14 @@ fun EducationDetails(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(11.dp))
-                    .background(AquaLight),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Outlined.School,
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
-                    tint = Aqua
+                    tint = MaterialTheme.colorScheme.primary
                 )
             }
 
@@ -83,7 +77,7 @@ fun EducationDetails(
             Text(
                 text = education.degree,
                 modifier = Modifier.weight(1f),
-                color = DarkText,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -102,7 +96,7 @@ fun EducationDetails(
                 imageVector = Icons.Outlined.School,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
-                tint = Aqua
+                tint = MaterialTheme.colorScheme.primary
             )
 
             Spacer(modifier = Modifier.width(8.dp))
@@ -110,7 +104,7 @@ fun EducationDetails(
             Text(
                 text = education.institution,
                 modifier = Modifier.weight(1f),
-                color = DarkText,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
@@ -132,7 +126,7 @@ fun EducationDetails(
                     imageVector = Icons.AutoMirrored.Outlined.MenuBook,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
-                    tint = Aqua
+                    tint = MaterialTheme.colorScheme.primary
                 )
 
                 Spacer(modifier = Modifier.width(8.dp))
@@ -140,7 +134,7 @@ fun EducationDetails(
                 Text(
                     text = education.fieldOfStudy,
                     modifier = Modifier.weight(1f),
-                    color = DarkText,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 2,
@@ -173,7 +167,7 @@ fun EducationDetails(
                             imageVector = Icons.Outlined.CalendarMonth,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
-                            tint = SecondaryText
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
                         Spacer(modifier = Modifier.width(8.dp))
@@ -181,12 +175,12 @@ fun EducationDetails(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Duration",
-                                color = SecondaryText,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 11.sp
                             )
                             Text(
                                 text = displayPeriod,
-                                color = DarkText,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 2
@@ -205,7 +199,7 @@ fun EducationDetails(
                             imageVector = Icons.Outlined.StackedBarChart,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
-                            tint = Aqua
+                            tint = MaterialTheme.colorScheme.primary
                         )
 
                         Spacer(modifier = Modifier.width(8.dp))
@@ -213,12 +207,12 @@ fun EducationDetails(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "CGPA",
-                                color = SecondaryText,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 11.sp
                             )
                             Text(
                                 text = education.grade,
-                                color = Aqua,
+                                color = MaterialTheme.colorScheme.primary,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -244,7 +238,7 @@ fun EducationDetails(
                     imageVector = Icons.Outlined.LocationOn,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
-                    tint = SecondaryText
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Spacer(modifier = Modifier.width(8.dp))
@@ -252,12 +246,12 @@ fun EducationDetails(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Location",
-                        color = SecondaryText,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp
                     )
                     Text(
                         text = education.location,
-                        color = DarkText,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 2,
@@ -275,7 +269,7 @@ fun EducationDetails(
 
             Text(
                 text = education.description,
-                color = SecondaryText,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
                 maxLines = 3,
@@ -291,13 +285,14 @@ fun EducationDetails(
 
 @Composable
 private fun EducationDivider() {
+    val dividerColor = MaterialTheme.colorScheme.outline
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
             .height(1.dp)
     ) {
         drawLine(
-            color = DividerColor,
+            color = dividerColor,
             start = Offset(0f, 0f),
             end = Offset(size.width, 0f),
             pathEffect = PathEffect.dashPathEffect(

@@ -23,9 +23,9 @@ fun RegisterHeader() {
 
     val darkAquaGradient = Brush.horizontalGradient(
         colors = listOf(
-            Color(0xFF004D40),
-            Color(0xFF00695C),
-            Color(0xFF00897B)
+            MaterialTheme.colorScheme.primary,
+            MaterialTheme.colorScheme.tertiary,
+            MaterialTheme.colorScheme.secondary
         )
     )
 
@@ -53,7 +53,7 @@ fun RegisterHeader() {
             text = "Create Your Professional Identity",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
-            color = Color.Black,
+            color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center
         )
 
@@ -62,7 +62,7 @@ fun RegisterHeader() {
         Text(
             text = "Join Dossierr and showcase your skills, projects and achievements.",
             style = MaterialTheme.typography.bodyMedium,
-            color = Color.Black,
+            color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center
         )
 

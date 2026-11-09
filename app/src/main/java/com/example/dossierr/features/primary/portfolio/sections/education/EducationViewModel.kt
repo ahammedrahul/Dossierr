@@ -96,14 +96,13 @@ class EducationViewModel @Inject constructor(
                         )
                     }
                 }
-                .onFailure { throwable ->
+                .onFailure { _ ->
 
                     _uiState.update { state ->
                         state.copy(
                             isLoading = false,
                             errorMessage =
-                                throwable.message
-                                    ?: "Unable to load education."
+                                "Unable to load education."
                         )
                     }
                 }
@@ -163,8 +162,7 @@ class EducationViewModel @Inject constructor(
                         state.copy(
                             isSaving = false,
                             errorMessage =
-                                throwable.message
-                                    ?: "Unable to add education."
+                                "Unable to add education."
                         )
                     }
                 }
@@ -237,8 +235,7 @@ class EducationViewModel @Inject constructor(
                         state.copy(
                             isSaving = false,
                             errorMessage =
-                                throwable.message
-                                    ?: "Unable to update education."
+                                "Unable to update education."
                         )
                     }
                 }
@@ -312,8 +309,7 @@ class EducationViewModel @Inject constructor(
                         state.copy(
                             isDeleting = false,
                             errorMessage =
-                                throwable.message
-                                    ?: "Unable to delete education."
+                                "Unable to delete education."
                         )
                     }
                 }

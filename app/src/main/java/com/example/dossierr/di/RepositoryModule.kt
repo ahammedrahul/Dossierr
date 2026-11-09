@@ -1,6 +1,8 @@
 package com.example.dossierr.di
 
 import com.example.dossierr.data.repository.AuthRepositoryImpl
+import com.example.dossierr.data.repository.CertificateRepositoryImpl
+import com.example.dossierr.domain.repository.CertificateRepository
 import com.example.dossierr.data.repository.EducationRepositoryImpl
 import com.example.dossierr.data.repository.MediaRepositoryImpl
 import com.example.dossierr.data.repository.PortfolioRepositoryImpl
@@ -76,6 +78,12 @@ abstract class RepositoryModule {
         implementation: EducationRepositoryImpl
     ): EducationRepository
 
+
+    @Binds
+    @Singleton
+    abstract fun bindCertificateRepository(
+        implementation: CertificateRepositoryImpl
+    ): CertificateRepository
 
     // =================================================
     // Media Repository

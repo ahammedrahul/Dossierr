@@ -71,18 +71,14 @@ fun ExperienceStepScreen(
     )
 
     // Premium Color System
-    val pureWhite = Color(0xFFFFFFFF)
-    val darkText = Color(0xFF101828)
-    val mutedText = Color(0xFF667085)
-    val lightBorder = Color(0xFFEAECF0)
-    val primaryAqua = Color(0xFF006494)
+    val pureWhite = MaterialTheme.colorScheme.background
+    val darkText = MaterialTheme.colorScheme.onBackground
+    val mutedText = MaterialTheme.colorScheme.onSurfaceVariant
+    val lightBorder = MaterialTheme.colorScheme.outline
+    val primaryAqua = MaterialTheme.colorScheme.primary
 
     val darkAquaGradient = Brush.horizontalGradient(
-        colors = listOf(
-            Color(0xFF003554),
-            Color(0xFF006494),
-            Color(0xFF00A8E8)
-        )
+        colors = listOf(primaryAqua, primaryAqua)
     )
 
     Column(
@@ -160,7 +156,7 @@ fun ExperienceStepScreen(
                 modifier = Modifier
                     .size(50.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFFF8F9FA))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
                     .border(1.dp, lightBorder, RoundedCornerShape(14.dp))
             ) {
                 Icon(
@@ -238,7 +234,7 @@ private fun ExperienceLevelItem(
     mutedText: Color,
     onClick: () -> Unit
 ) {
-    val containerBg = if (selected) Color(0xFFE0F7FA).copy(alpha = 0.35f) else Color.White
+    val containerBg = if (selected) primaryAqua.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surface
     val borderColor = if (selected) primaryAqua else lightBorder
 
     Box(

@@ -8,6 +8,8 @@ import com.example.dossierr.domain.model.Profession
 import com.example.dossierr.domain.repository.PortfolioRepository
 import com.example.dossierr.domain.repository.UserRepository
 import com.example.dossierr.domain.template.engineering.EngineeringTemplate
+import com.example.dossierr.domain.template.creative.CreativeTemplate
+import com.example.dossierr.domain.template.media.MediaTemplate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -143,48 +145,31 @@ class CreatePortfolioViewModel @Inject constructor(
 
 
                 // =========================================
-                // Verify Engineering Profession
-                // =========================================
-                //
-                // At this stage of Dossierr development,
-                // we are implementing the Engineering
-                // template system.
-                //
-                // Other categories will be added later.
-                // =========================================
-
-                if (profession.category != Category.ENGINEERING) {
-
-                    _uiState.value =
-                        _uiState.value.copy(
-                            isCreating = false,
-                            errorMessage =
-                                "Portfolio recommendations for ${profession.displayName} are not available yet."
-                        )
-
-                    return@launch
-                }
-
-
-                // =========================================
-                // Recommendation Data
+                // Profession-specific recommendations
                 // =========================================
 
                 val categoryPreference =
                     when (selectedOption) {
-
                         PortfolioCreationOption.RECOMMENDED -> {
+                            when (profession.category) {
+                                Category.ENGINEERING,
+                                Category.TECHNOLOGY -> EngineeringTemplate.getPreference(profession)
 
-                            EngineeringTemplate
-                                .getPreference(
-                                    profession = profession
-                                )
+                                Category.MEDIA -> MediaTemplate.getPreference(profession)
+
+                                Category.DESIGN -> CreativeTemplate.getPreference(profession)
+
+                                else -> {
+                                    _uiState.value = _uiState.value.copy(
+                                        isCreating = false,
+                                        errorMessage = "Recommended portfolios are not available for ${profession.displayName} yet."
+                                    )
+                                    return@launch
+                                }
+                            }
                         }
 
-                        PortfolioCreationOption.CUSTOM -> {
-
-                            null
-                        }
+                        PortfolioCreationOption.CUSTOM -> null
                     }
 
 
@@ -287,8 +272,7 @@ class CreatePortfolioViewModel @Inject constructor(
                             _uiState.value.copy(
                                 isCreating = false,
                                 errorMessage =
-                                    error.message
-                                        ?: "Unable to create portfolio."
+                                    "Unable to create portfolio."
                             )
                     }
                 )
@@ -303,8 +287,7 @@ class CreatePortfolioViewModel @Inject constructor(
                     _uiState.value.copy(
                         isCreating = false,
                         errorMessage =
-                            exception.message
-                                ?: "Something went wrong while creating your portfolio."
+                            "Something went wrong while creating your portfolio."
                     )
             }
         }

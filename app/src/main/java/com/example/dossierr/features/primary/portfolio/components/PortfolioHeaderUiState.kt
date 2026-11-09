@@ -23,6 +23,8 @@ data class PortfolioHeaderUiState(
      */
     val fullName: String,
 
+    val username: String = "",
+
     /**
      * Professional headline displayed
      * below the user's name.
@@ -86,6 +88,8 @@ data class PortfolioHeaderUiState(
      * by the portfolio.
      */
     val totalLikes: Int,
+
+    val isLiked: Boolean = false,
 
     // =================================================
     // Images

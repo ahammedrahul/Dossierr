@@ -15,6 +15,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,7 +46,7 @@ fun WorkItemMenu(
             Icon(
                 imageVector = Icons.Outlined.MoreVert,
                 contentDescription = "Options",
-                tint = Color(0xFF667085)
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
@@ -55,7 +56,7 @@ fun WorkItemMenu(
             onDismissRequest = { isMenuExpanded = false },
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier
-                .background(Color.White)
+                .background(MaterialTheme.colorScheme.surface)
                 .width(180.dp)
         ) {
             // --- Update Action ---
@@ -63,19 +64,19 @@ fun WorkItemMenu(
                 text = {
                     Text(
                         text = "Update",
-                        color = Color(0xFF101828) // Explicit Black/Dark Gray
+                        color = MaterialTheme.colorScheme.onSurface // Explicit Black/Dark Gray
                     )
                 },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Outlined.Edit,
                         contentDescription = null,
-                        tint = Color(0xFF101828)
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                 },
                 colors = MenuDefaults.itemColors(
-                    textColor = Color(0xFF101828),
-                    leadingIconColor = Color(0xFF101828)
+                    textColor = MaterialTheme.colorScheme.onSurface,
+                    leadingIconColor = MaterialTheme.colorScheme.onSurface
                 ),
                 onClick = {
                     isMenuExpanded = false

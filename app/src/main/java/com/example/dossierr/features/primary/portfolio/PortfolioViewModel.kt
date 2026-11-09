@@ -2,22 +2,22 @@ package com.example.dossierr.features.primary.portfolio
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import android.net.Uri
-
 import com.example.dossierr.domain.model.Category
 import com.example.dossierr.domain.model.CategoryPreference
 import com.example.dossierr.domain.model.Portfolio
 import com.example.dossierr.domain.model.PortfolioSectionType
 import com.example.dossierr.domain.model.Profession
 import com.example.dossierr.domain.model.WorkItemType
+import com.example.dossierr.domain.model.User
 
 import com.example.dossierr.domain.repository.EducationRepository
-import com.example.dossierr.domain.repository.MediaRepository
 import com.example.dossierr.domain.repository.PortfolioRepository
 import com.example.dossierr.domain.repository.UserRepository
 import com.example.dossierr.domain.repository.WorkRepository
 
 import com.example.dossierr.domain.template.engineering.EngineeringTemplate
+import com.example.dossierr.domain.template.creative.CreativeTemplate
+import com.example.dossierr.domain.template.media.MediaTemplate
 
 import dagger.hilt.android.lifecycle.HiltViewModel
 
@@ -62,7 +62,7 @@ class PortfolioViewModel @Inject constructor(
 
 
     private val workRepository: WorkRepository,
-    private val mediaRepository: MediaRepository
+
 
 ) : ViewModel() {
 
@@ -89,6 +89,21 @@ class PortfolioViewModel @Inject constructor(
 
     private var loadJob: Job? = null
     private var hasLoadedOnce = false
+    private val viewCountSubmittedFor = mutableSetOf<String>()
+
+    fun recordPortfolioVisit(targetUserId: String) {
+        if (targetUserId.isBlank() || !viewCountSubmittedFor.add(targetUserId)) return
+        viewModelScope.launch {
+            portfolioRepository.recordPortfolioView(targetUserId).fold(
+                onSuccess = { totalViews ->
+                    _uiState.update { state ->
+                        state.copy(portfolio = state.portfolio?.copy(totalViews = totalViews))
+                    }
+                },
+                onFailure = { viewCountSubmittedFor.remove(targetUserId) }
+            )
+        }
+    }
 
 
     // =================================================
@@ -97,7 +112,8 @@ class PortfolioViewModel @Inject constructor(
     // =================================================
 
     fun loadCurrentUser(
-        forceRefresh: Boolean = false
+        forceRefresh: Boolean = false,
+        targetUserId: String? = null
     ) {
 
         // =================================================
@@ -106,7 +122,8 @@ class PortfolioViewModel @Inject constructor(
 
         if (
             hasLoadedOnce &&
-            !forceRefresh
+            !forceRefresh &&
+            _uiState.value.portfolio?.id?.isNotBlank() == true
         ) {
             return
         }
@@ -133,9 +150,8 @@ class PortfolioViewModel @Inject constructor(
                 _uiState.update { currentState ->
 
                     currentState.copy(
-
-                        isLoading = true,
-
+                        isLoading = !forceRefresh || !currentState.hasPortfolio,
+                        isRefreshing = forceRefresh,
                         errorMessage = null
                     )
                 }
@@ -148,9 +164,11 @@ class PortfolioViewModel @Inject constructor(
                     // -----------------------------------------
 
                     val user =
-                        userRepository
-                            .getCurrentUser()
-                            .getOrThrow()
+                        if (targetUserId == null) {
+                            userRepository.getCurrentUser().getOrThrow()
+                        } else {
+                            userRepository.getPublicUserProfile(targetUserId).getOrThrow()
+                        }
 
 
                     // -----------------------------------------
@@ -166,7 +184,7 @@ class PortfolioViewModel @Inject constructor(
                             currentState.copy(
 
                                 isLoading = false,
-
+                                isRefreshing = false,
                                 user = null,
 
                                 portfolio = null,
@@ -199,6 +217,14 @@ class PortfolioViewModel @Inject constructor(
                     }
 
 
+                    _uiState.update { it.copy(user = user) }
+                    if (targetUserId != null) {
+                        val sentRequests = userRepository.getLocallySentLinkRequestIds().getOrDefault(emptySet())
+                        if (targetUserId in sentRequests) {
+                            _uiState.update { it.copy(linkRequestSent = true) }
+                        }
+                    }
+
                     // -----------------------------------------
                     // 2. Get Profession
                     // -----------------------------------------
@@ -212,9 +238,11 @@ class PortfolioViewModel @Inject constructor(
                     // -----------------------------------------
 
                     val portfolio =
-                        portfolioRepository
-                            .getCurrentUserPortfolio()
-                            .getOrThrow()
+                        if (targetUserId == null) {
+                            portfolioRepository.getCurrentUserPortfolio().getOrThrow()
+                        } else {
+                            portfolioRepository.getPortfolioByUserId(targetUserId).getOrThrow()
+                        }
 
 
                     // -----------------------------------------
@@ -265,6 +293,13 @@ class PortfolioViewModel @Inject constructor(
                                 }
 
 
+                        val linkedPeopleCount =
+                            if (targetUserId == null) {
+                                userRepository.getLinkedPeopleCount().getOrDefault(0)
+                            } else {
+                                0
+                            }
+
                         // -------------------------------------
                         // Update State
                         // -------------------------------------
@@ -274,7 +309,7 @@ class PortfolioViewModel @Inject constructor(
                             currentState.copy(
 
                                 isLoading = false,
-
+                                isRefreshing = false,
                                 user = user,
 
                                 portfolio = portfolio,
@@ -300,7 +335,9 @@ class PortfolioViewModel @Inject constructor(
                                             preference
                                     ),
 
-                                errorMessage = null
+                                errorMessage = null,
+                                linkedPeopleCount = linkedPeopleCount,
+                                linkRequestSent = false
                             )
                         }
 
@@ -317,50 +354,52 @@ class PortfolioViewModel @Inject constructor(
                     // 5. Portfolio Does Not Exist
                     // -----------------------------------------
 
-                    else {
-
-                        val preference =
-                            profession?.let {
-
-                                getPreferenceForProfession(
-                                    profession = it
-                                )
-                            }
-
+                    else if (targetUserId == null) {
+                        val portfolioProfession = profession ?: Profession.OTHER
+                        val preference = getPreferenceForProfession(portfolioProfession)
+                        _uiState.update { it.copy(isCreatingPortfolio = true) }
+                        val createdPortfolio = portfolioRepository.createPortfolio(
+                            createPortfolioFromProfile(user)
+                        ).getOrThrow()
+                        val linkedPeopleCount =
+                            userRepository.getLinkedPeopleCount().getOrDefault(0)
 
                         _uiState.update { currentState ->
-
                             currentState.copy(
-
                                 isLoading = false,
-
+                                isRefreshing = false,
+                                isCreatingPortfolio = false,
                                 user = user,
-
+                                portfolio = createdPortfolio,
+                                educationItems = emptyList(),
+                                workItems = emptyList(),
+                                currentProfession = portfolioProfession,
+                                categoryPreference = preference,
+                                selectedSection = getInitialSection(
+                                    portfolio = createdPortfolio,
+                                    preference = preference
+                                ),
+                                errorMessage = null,
+                                linkedPeopleCount = linkedPeopleCount
+                            )
+                        }
+                        hasLoadedOnce = true
+                    } else {
+                        val preference = profession?.let(::getPreferenceForProfession)
+                        _uiState.update { currentState ->
+                            currentState.copy(
+                                isLoading = false,
+                                isRefreshing = false,
+                                user = user,
                                 portfolio = null,
-
-                                educationItems =
-                                    emptyList(),
-
-                                workItems =
-                                    emptyList(),
-
-                                currentProfession =
-                                    profession,
-
-                                categoryPreference =
-                                    preference,
-
+                                educationItems = emptyList(),
+                                workItems = emptyList(),
+                                currentProfession = profession,
+                                categoryPreference = preference,
                                 selectedSection = null,
-
                                 errorMessage = null
                             )
                         }
-
-
-                        // -------------------------------------
-                        // Data was successfully checked.
-                        // -------------------------------------
-
                         hasLoadedOnce = true
                     }
                 }
@@ -373,7 +412,7 @@ class PortfolioViewModel @Inject constructor(
                 }
 
                 catch (
-                    exception: Exception
+                    _: Exception
                 ) {
 
                     // IMPORTANT:
@@ -382,22 +421,117 @@ class PortfolioViewModel @Inject constructor(
                     // This allows the user to retry after
                     // a failed network/database request.
 
-                    _uiState.update { currentState ->
-
-                        currentState.copy(
-
-                            isLoading = false,
-
-                            errorMessage =
-                                exception.message
-                                    ?: "Unable to load your portfolio."
-                        )
+                    val loadedUser = _uiState.value.user
+                    if (targetUserId == null && loadedUser != null) {
+                        val fallbackPortfolio = createPortfolioFromProfile(loadedUser)
+                        val preference = getPreferenceForProfession(fallbackPortfolio.profession)
+                        _uiState.update { currentState ->
+                            currentState.copy(
+                                isLoading = false,
+                                isRefreshing = false,
+                                isCreatingPortfolio = false,
+                                user = loadedUser,
+                                portfolio = fallbackPortfolio,
+                                educationItems = emptyList(),
+                                workItems = emptyList(),
+                                currentProfession = fallbackPortfolio.profession,
+                                categoryPreference = preference,
+                                selectedSection = getInitialSection(
+                                    portfolio = fallbackPortfolio,
+                                    preference = preference
+                                ),
+                                errorMessage = "Your profile is shown. Add a project to retry portfolio setup."
+                            )
+                        }
+                    } else {
+                        _uiState.update { currentState ->
+                            currentState.copy(
+                                isLoading = false,
+                                isRefreshing = false,
+                                isCreatingPortfolio = false,
+                                errorMessage = "Unable to load your portfolio."
+                            )
+                        }
                     }
                 }
             }
 
     }
 
+
+    fun ensurePortfolioCreated(onReady: (Portfolio?) -> Unit) {
+        val currentPortfolio = _uiState.value.portfolio
+        if (!currentPortfolio?.id.isNullOrBlank()) {
+            onReady(currentPortfolio)
+            return
+        }
+
+        val user = _uiState.value.user
+        if (user == null || _uiState.value.isCreatingPortfolio) {
+            onReady(null)
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCreatingPortfolio = true, errorMessage = null) }
+            portfolioRepository.createPortfolio(createPortfolioFromProfile(user)).fold(
+                onSuccess = { createdPortfolio ->
+                    _uiState.update {
+                        it.copy(
+                            isCreatingPortfolio = false,
+                            portfolio = createdPortfolio,
+                            currentProfession = createdPortfolio.profession,
+                            errorMessage = null
+                        )
+                    }
+                    onReady(createdPortfolio)
+                },
+                onFailure = {
+                    _uiState.update {
+                        it.copy(
+                            isCreatingPortfolio = false,
+                            errorMessage = "Couldn't prepare your portfolio for this project. Please try again."
+                        )
+                    }
+                    onReady(null)
+                }
+            )
+        }
+    }
+
+    fun sendPortfolioLinkRequest(targetUserId: String) {
+        if (targetUserId.isBlank()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSendingLinkRequest = true) }
+            userRepository.sendLinkRequest(targetUserId).fold(
+                onSuccess = { created ->
+                    _uiState.update {
+                        it.copy(
+                            isSendingLinkRequest = false,
+                            linkRequestSent = true,
+                            linkRequestMessage = if (created) {
+                                "Link request sent."
+                            } else {
+                                "A link request is already pending."
+                            }
+                        )
+                    }
+                },
+                onFailure = {
+                    _uiState.update {
+                        it.copy(
+                            isSendingLinkRequest = false,
+                            linkRequestMessage = "Unable to send the link request. Please try again."
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    fun clearLinkRequestMessage() {
+        _uiState.update { it.copy(linkRequestMessage = null) }
+    }
 
     // =================================================
     // Start Portfolio Creation
@@ -539,8 +673,7 @@ class PortfolioViewModel @Inject constructor(
                         isCreatingPortfolio = false,
 
                         errorMessage =
-                            exception.message
-                                ?: "Unable to load your profile."
+                            "Unable to load your profile."
                     )
                 }
             }
@@ -708,6 +841,45 @@ class PortfolioViewModel @Inject constructor(
 // Refresh Work / Projects
 // =================================================
 
+    fun togglePortfolioLike() {
+        val state = _uiState.value
+        val currentPortfolio = state.portfolio ?: return
+        if (state.isPortfolioLiked) return
+        val isLiked = true
+        val updatedLikes = currentPortfolio.totalLikes + 1
+        val updatedPortfolio = currentPortfolio.copy(totalLikes = updatedLikes)
+
+        _uiState.update {
+            it.copy(
+                isPortfolioLiked = isLiked,
+                portfolio = updatedPortfolio
+            )
+        }
+
+        viewModelScope.launch {
+            try {
+                portfolioRepository.updatePortfolio(updatedPortfolio)
+            } catch (_: Exception) {}
+        }
+    }
+
+    fun toggleWorkLike(workItemId: String) {
+        _uiState.update { state ->
+            state.copy(
+                workItems = state.workItems.map { workItem ->
+                    if (workItem.id == workItemId) {
+                        if (workItem.isLiked) workItem else workItem.copy(
+                            isLiked = true,
+                            totalLikes = workItem.totalLikes + 1
+                        )
+                    } else {
+                        workItem
+                    }
+                }
+            )
+        }
+    }
+
     fun refreshWork(
         portfolioId: String
     ) {
@@ -774,8 +946,7 @@ class PortfolioViewModel @Inject constructor(
                         currentState.copy(
 
                             errorMessage =
-                                exception.message
-                                    ?: "Unable to load projects."
+                                "Unable to load projects."
                         )
                     }
                 }
@@ -872,8 +1043,7 @@ class PortfolioViewModel @Inject constructor(
                                 isSaving = false,
 
                                 errorMessage =
-                                    exception.message
-                                        ?: "Unable to delete education."
+                                    "Unable to delete education."
                             )
                         }
                     }
@@ -896,8 +1066,7 @@ class PortfolioViewModel @Inject constructor(
                         isSaving = false,
 
                         errorMessage =
-                            exception.message
-                                ?: "Unable to delete education."
+                            "Unable to delete education."
                     )
                 }
             }
@@ -995,8 +1164,7 @@ class PortfolioViewModel @Inject constructor(
                                 isSaving = false,
 
                                 errorMessage =
-                                    exception.message
-                                        ?: "Unable to delete work."
+                                    "Unable to delete work."
                             )
                         }
                     }
@@ -1019,8 +1187,7 @@ class PortfolioViewModel @Inject constructor(
                         isSaving = false,
 
                         errorMessage =
-                            exception.message
-                                ?: "Unable to delete work."
+                            "Unable to delete work."
                     )
                 }
             }
@@ -1037,6 +1204,21 @@ class PortfolioViewModel @Inject constructor(
     // Profession Preference
     // =================================================
 
+    private fun createPortfolioFromProfile(user: User): Portfolio {
+        val profession = user.profession ?: Profession.OTHER
+        val preference = getPreferenceForProfession(profession)
+        return Portfolio(
+            userId = user.id,
+            category = profession.category,
+            profession = profession,
+            headline = user.headline,
+            portfolioProfileImageUrl = user.avatarUrl,
+            about = user.bio.orEmpty(),
+            skills = user.skills,
+            enabledSections = preference?.recommendedSections.orEmpty()
+        )
+    }
+
     private fun getPreferenceForProfession(
         profession: Profession
     ): CategoryPreference? {
@@ -1047,13 +1229,12 @@ class PortfolioViewModel @Inject constructor(
 
             Category.ENGINEERING,
             Category.TECHNOLOGY -> {
-
-                EngineeringTemplate.getPreference(
-                    profession =
-                        profession
-                )
+                EngineeringTemplate.getPreference(profession)
             }
 
+            Category.MEDIA -> MediaTemplate.getPreference(profession)
+
+            Category.DESIGN -> CreativeTemplate.getPreference(profession)
 
             else -> {
 
@@ -1183,217 +1364,6 @@ class PortfolioViewModel @Inject constructor(
 
 
 
-    // =================================================
-// Upload Portfolio Cover Image
-// =================================================
-
-    fun uploadCoverImage(
-        uri: Uri
-    ) {
-
-        viewModelScope.launch {
-
-            _uiState.update { currentState ->
-
-                currentState.copy(
-                    isSaving = true,
-                    errorMessage = null,
-                    successMessage = null
-                )
-            }
-
-            try {
-
-                val currentPortfolio =
-                    _uiState.value.portfolio
-                        ?: throw IllegalStateException(
-                            "Portfolio not found."
-                        )
-
-                mediaRepository
-                    .uploadImage(uri)
-                    .onSuccess { result ->
-
-
-                        val updatedPortfolio =
-                            currentPortfolio.copy(
-                                coverImageUrl =
-                                    result.secureUrl,
-
-                                coverImagePublicId =
-                                    result.publicId
-                            )
-
-                        portfolioRepository
-                            .updatePortfolio(
-                                updatedPortfolio
-                            )
-                            .onSuccess { savedPortfolio ->
-
-                                updatePortfolio(
-                                    savedPortfolio
-                                )
-
-                                _uiState.update { currentState ->
-
-                                    currentState.copy(
-                                        isSaving = false,
-                                        successMessage =
-                                            "Cover image updated successfully.",
-                                        errorMessage = null
-                                    )
-                                }
-                            }
-                            .onFailure { exception ->
-
-                                _uiState.update { currentState ->
-
-                                    currentState.copy(
-                                        isSaving = false,
-                                        errorMessage =
-                                            exception.message
-                                                ?: "Unable to save cover image."
-                                    )
-                                }
-                            }
-                    }
-                    .onFailure { exception ->
-
-                        _uiState.update { currentState ->
-
-                            currentState.copy(
-                                isSaving = false,
-                                errorMessage =
-                                    exception.message
-                                        ?: "Unable to upload cover image."
-                            )
-                        }
-                    }
-
-            } catch (exception: CancellationException) {
-
-                throw exception
-
-            } catch (exception: Exception) {
-
-                _uiState.update { currentState ->
-
-                    currentState.copy(
-                        isSaving = false,
-                        errorMessage =
-                            exception.message
-                                ?: "Unable to update cover image."
-                    )
-                }
-            }
-        }
-    }
-
-
-// =================================================
-// Upload Portfolio Profile Image
-// =================================================
-
-    fun uploadProfileImage(
-        uri: Uri
-    ) {
-
-        viewModelScope.launch {
-
-            _uiState.update { currentState ->
-
-                currentState.copy(
-                    isSaving = true,
-                    errorMessage = null,
-                    successMessage = null
-                )
-            }
-
-            try {
-
-                val currentPortfolio =
-                    _uiState.value.portfolio
-                        ?: throw IllegalStateException(
-                            "Portfolio not found."
-                        )
-
-                mediaRepository
-                    .uploadImage(uri)
-                    .onSuccess { result ->
-
-
-                        val updatedPortfolio =
-                            currentPortfolio.copy(
-                                portfolioProfileImageUrl =
-                                    result.secureUrl,
-
-                                portfolioProfileImagePublicId =
-                                    result.publicId
-                            )
-                        portfolioRepository
-                            .updatePortfolio(
-                                updatedPortfolio
-                            )
-                            .onSuccess { savedPortfolio ->
-
-                                updatePortfolio(
-                                    savedPortfolio
-                                )
-
-                                _uiState.update { currentState ->
-
-                                    currentState.copy(
-                                        isSaving = false,
-                                        successMessage =
-                                            "Profile image updated successfully.",
-                                        errorMessage = null
-                                    )
-                                }
-                            }
-                            .onFailure { exception ->
-
-                                _uiState.update { currentState ->
-
-                                    currentState.copy(
-                                        isSaving = false,
-                                        errorMessage =
-                                            exception.message
-                                                ?: "Unable to save profile image."
-                                    )
-                                }
-                            }
-                    }
-                    .onFailure { exception ->
-
-                        _uiState.update { currentState ->
-
-                            currentState.copy(
-                                isSaving = false,
-                                errorMessage =
-                                    exception.message
-                                        ?: "Unable to upload profile image."
-                            )
-                        }
-                    }
-
-            } catch (exception: CancellationException) {
-
-                throw exception
-
-            } catch (exception: Exception) {
-
-                _uiState.update { currentState ->
-
-                    currentState.copy(
-                        isSaving = false,
-                        errorMessage =
-                            exception.message
-                                ?: "Unable to update profile image."
-                    )
-                }
-            }
-        }
-    }
 
 
     // =================================================

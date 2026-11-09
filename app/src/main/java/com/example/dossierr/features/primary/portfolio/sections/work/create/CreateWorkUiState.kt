@@ -26,6 +26,8 @@ data class CreateWorkUiState(
 
     val isEditMode: Boolean = false,
 
+    val isInitializing: Boolean = false,
+
     val editingWorkItemId: String? = null,
 
     /**

@@ -61,7 +61,7 @@ private val DarkAquaSecondary = Color(0xFF00B4DB)
 private val DarkAquaGradient = Brush.horizontalGradient(
     colors = listOf(
         DarkAquaPrimary,
-        DarkAquaSecondary
+        DarkAquaPrimary
     )
 )
 
@@ -110,7 +110,7 @@ fun CreatePortfolioScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -141,7 +141,7 @@ fun CreatePortfolioScreen(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.5).sp
                 ),
-                color = Color(0xFF0F172A),
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
 
@@ -458,7 +458,7 @@ private fun CreationOptionCard(
     )
 
     val containerColor by animateColorAsState(
-        targetValue = if (isSelected) Color(0xFFE0F7FA).copy(alpha = 0.5f) else Color.White,
+        targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
         label = "ContainerColor"
     )
 
@@ -503,7 +503,7 @@ private fun CreationOptionCard(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF0F172A)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
                 Text(

@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -38,7 +37,7 @@ fun ForgotPasswordScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(
@@ -52,13 +51,13 @@ fun ForgotPasswordScreen(
             text = stringResource(R.string.forgot_password_title),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF111111)
+            color = MaterialTheme.colorScheme.onBackground
         )
 
         Text(
             text = stringResource(R.string.forgot_password_description),
             style = MaterialTheme.typography.bodyLarge,
-            color = Color(0xFF555555)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         AuthTextField(
@@ -81,7 +80,7 @@ fun ForgotPasswordScreen(
             Text(
                 text = "Reset link sent. Please check your email.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF00695C)
+                color = MaterialTheme.colorScheme.primary
             )
         }
 
@@ -101,7 +100,7 @@ fun ForgotPasswordScreen(
             ) {
                 Text(
                     text = stringResource(R.string.back_to_login),
-                    color = Color(0xFF00695C),
+                    color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold
                 )
             }

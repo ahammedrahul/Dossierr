@@ -4,6 +4,9 @@ import com.example.dossierr.data.remote.dto.CreatePortfolioDto
 import com.example.dossierr.data.remote.dto.PortfolioDto
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.rpc
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import javax.inject.Inject
 
 class PortfolioRemoteService @Inject constructor(
@@ -14,6 +17,12 @@ class PortfolioRemoteService @Inject constructor(
 
         const val PORTFOLIOS_TABLE = "portfolios"
     }
+
+    suspend fun recordPortfolioView(targetUserId: String): Int =
+        postgrest.rpc(
+            function = "record_portfolio_view",
+            parameters = buildJsonObject { put("target_user_id", targetUserId) }
+        ).decodeAs<Int>()
 
     // =================================================
     // Get Current User Portfolio
@@ -91,6 +100,32 @@ class PortfolioRemoteService @Inject constructor(
                     )
                 }
 
+                select()
+            }
+            .decodeSingle()
+    }
+
+    suspend fun clearCoverImage(portfolioId: String): PortfolioDto {
+        return postgrest
+            .from(PORTFOLIOS_TABLE)
+            .update({
+                set("cover_image_url", null as String?)
+                set("cover_image_public_id", null as String?)
+            }) {
+                filter { eq("id", portfolioId) }
+                select()
+            }
+            .decodeSingle()
+    }
+
+    suspend fun clearProfileImage(portfolioId: String): PortfolioDto {
+        return postgrest
+            .from(PORTFOLIOS_TABLE)
+            .update({
+                set("portfolio_profile_image_url", null as String?)
+                set("portfolio_profile_image_public_id", null as String?)
+            }) {
+                filter { eq("id", portfolioId) }
                 select()
             }
             .decodeSingle()

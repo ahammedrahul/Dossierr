@@ -64,6 +64,8 @@ object Routes {
     // =========================
 
     const val SEARCH = "search"
+    const val PUBLIC_PORTFOLIO = "public_portfolio/{userId}"
+    fun publicPortfolio(userId: String): String = "public_portfolio/$userId"
     const val NOTIFICATIONS = "notifications"
     const val AI = "ai"
     const val SETTINGS = "settings"

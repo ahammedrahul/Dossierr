@@ -33,6 +33,8 @@ data class PortfolioUiState(
 
     val isLoading: Boolean = true,
 
+    val isRefreshing: Boolean = false,
+
     val isSaving: Boolean = false,
 
     val isCreatingPortfolio: Boolean = false,
@@ -136,7 +138,17 @@ data class PortfolioUiState(
 
     val errorMessage: String? = null,
 
-    val successMessage: String? = null
+    val successMessage: String? = null,
+
+    val linkedPeopleCount: Int = 0,
+
+    val isSendingLinkRequest: Boolean = false,
+
+    val linkRequestSent: Boolean = false,
+
+    val linkRequestMessage: String? = null,
+
+    val isPortfolioLiked: Boolean = false
 
 ) {
 

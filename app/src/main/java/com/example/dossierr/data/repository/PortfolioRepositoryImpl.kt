@@ -85,6 +85,16 @@ class PortfolioRepositoryImpl @Inject constructor(
     }
 
 
+    override suspend fun getPortfolioByUserId(userId: String): Result<Portfolio?> {
+        return runCatching {
+            portfolioRemoteDataSource.getPortfolio(userId)?.toDomain()
+        }
+    }
+
+    override suspend fun recordPortfolioView(targetUserId: String): Result<Int> = runCatching {
+        portfolioRemoteDataSource.recordPortfolioView(targetUserId)
+    }
+
     // =================================================
     // Create Portfolio
     // =================================================
@@ -122,6 +132,16 @@ class PortfolioRepositoryImpl @Inject constructor(
         }
     }
 
+
+    override suspend fun clearCoverImage(portfolioId: String): Result<Portfolio> =
+        runCatching {
+            portfolioRemoteDataSource.clearCoverImage(portfolioId).toDomain()
+        }
+
+    override suspend fun clearProfileImage(portfolioId: String): Result<Portfolio> =
+        runCatching {
+            portfolioRemoteDataSource.clearProfileImage(portfolioId).toDomain()
+        }
 
     // =================================================
     // Delete Portfolio

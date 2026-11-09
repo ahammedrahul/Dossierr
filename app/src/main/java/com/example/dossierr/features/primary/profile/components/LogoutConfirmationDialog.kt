@@ -28,9 +28,9 @@ fun LogoutConfirmationDialog(
 
     AlertDialog(
 
-        containerColor = Color.White,
-        titleContentColor = Color.Black,
-        textContentColor = Color.Black,
+        containerColor = MaterialTheme.colorScheme.surface,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurface,
 
         // Prevent closing while logout is running
         onDismissRequest = {
@@ -44,7 +44,7 @@ fun LogoutConfirmationDialog(
                 text = "Log out",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black
+                color = MaterialTheme.colorScheme.onSurface
             )
         },
 
@@ -68,14 +68,14 @@ fun LogoutConfirmationDialog(
                     Text(
                         text = "Logging out...",
                         style = MaterialTheme.typography.bodyLarge,
-                        color = Color.Black,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Medium
                     )
 
                     Text(
                         text = "Please wait.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.DarkGray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -84,7 +84,7 @@ fun LogoutConfirmationDialog(
                 Text(
                     text = "Are you sure?",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Color.Black
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         },
@@ -98,7 +98,7 @@ fun LogoutConfirmationDialog(
                 ) {
                     Text(
                         text = "Back",
-                        color = Color.Black
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }

@@ -26,16 +26,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.dossierr.app.navigation.LocalAppSnackbarHostState
 import com.example.dossierr.features.support.onboarding.steps.basicinfo.BasicInfoStepScreen
-import com.example.dossierr.features.support.onboarding.steps.experience.ExperienceStepScreen
-import com.example.dossierr.features.support.onboarding.steps.profilephoto.ProfilePhotoStepScreen
-import com.example.dossierr.features.support.onboarding.steps.skills.SkillsStepScreen
 
 @Composable
 fun OnboardingScreen(
@@ -45,24 +42,32 @@ fun OnboardingScreen(
 ) {
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = LocalAppSnackbarHostState.current
 
     // Color Palette
-    val pureWhite = Color(0xFFFFFFFF)
-    val darkText = Color(0xFF101828)
-    val mutedText = Color(0xFF667085)
-    val primaryAqua = Color(0xFF006494)
-    val lightBorder = Color(0xFFEAECF0)
+    val pureWhite = MaterialTheme.colorScheme.background
+    val darkText = MaterialTheme.colorScheme.onBackground
+    val mutedText = MaterialTheme.colorScheme.onSurfaceVariant
+    val primaryAqua = MaterialTheme.colorScheme.primary
+    val lightBorder = MaterialTheme.colorScheme.outline
 
-    // Handle Profile Creation Completion
+    // Show success in the shared card-style message host before navigating away.
     LaunchedEffect(uiState.isProfileCreated) {
         if (uiState.isProfileCreated) {
+            snackbarHostState.showSnackbar("Profile completed successfully")
             onProfileCreated()
+        }
+    }
+
+    LaunchedEffect(uiState.errorMessage) {
+        uiState.errorMessage?.let { message ->
+            snackbarHostState.showSnackbar(message)
         }
     }
 
     // Intercept Back Navigation
     BackHandler {
-        if (uiState.currentStep > OnboardingUiState.PROFILE_PHOTO_STEP) {
+        if (uiState.currentStep > OnboardingUiState.BASIC_INFO_STEP) {
             viewModel.previousStep()
         } else {
             onBack()
@@ -91,7 +96,7 @@ fun OnboardingScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Create Profile",
+                    text = "Build your profile",
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp
@@ -100,7 +105,7 @@ fun OnboardingScreen(
                 )
 
                 Text(
-                    text = "Step ${uiState.currentStep} of ${OnboardingUiState.TOTAL_STEPS}",
+                    text = "Step ${uiState.currentStep + 1} of ${OnboardingUiState.TOTAL_STEPS}",
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp
@@ -110,7 +115,7 @@ fun OnboardingScreen(
             }
 
             LinearProgressIndicator(
-                progress = { uiState.currentStep.toFloat() / OnboardingUiState.TOTAL_STEPS },
+                progress = { uiState.progress },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(6.dp)
@@ -134,78 +139,64 @@ fun OnboardingScreen(
                 label = "OnboardingStepTransition"
             ) { step ->
                 when (step) {
-                    OnboardingUiState.PROFILE_PHOTO_STEP -> {
-                        ProfilePhotoStepScreen(
-                            profilePhotoUri = uiState.profilePhotoUri,
-                            onProfilePhotoChange = viewModel::onProfilePhotoChange,
-                            onNext = viewModel::nextStep
-                        )
-                    }
-
                     OnboardingUiState.BASIC_INFO_STEP -> {
                         BasicInfoStepScreen(
+                            username = uiState.username,
                             headline = uiState.headline,
                             bio = uiState.bio,
                             location = uiState.location,
                             selectedCategory = uiState.selectedCategory,
                             profession = uiState.profession,
                             availableProfessions = uiState.availableProfessions,
+                            usernameError = uiState.usernameError,
+                            usernameAvailability = uiState.usernameAvailability,
                             headlineError = uiState.headlineError,
                             categoryError = uiState.categoryError,
                             professionError = uiState.professionError,
+                            onUsernameChange = viewModel::onUsernameChange,
                             onHeadlineChange = viewModel::onHeadlineChange,
                             onBioChange = viewModel::onBioChange,
                             onLocationChange = viewModel::onLocationChange,
                             onCategoryChange = viewModel::onCategoryChange,
                             onProfessionChange = viewModel::onProfessionChange,
                             onNext = viewModel::nextStep,
-                            onBack = viewModel::previousStep
+                            onBack = {
+                                if (uiState.currentStep > OnboardingUiState.BASIC_INFO_STEP) {
+                                    viewModel.previousStep()
+                                } else {
+                                    onBack()
+                                }
+                            }
                         )
                     }
 
-                    OnboardingUiState.SKILLS_STEP -> {
-                        SkillsStepScreen(
-                            skills = uiState.skills,
-                            skillsError = uiState.skillsError,
-                            onAddSkill = viewModel::addSkill,
-                            onRemoveSkill = viewModel::removeSkill,
+                    else -> {
+                        BasicInfoStepScreen(
+                            username = uiState.username,
+                            headline = uiState.headline,
+                            bio = uiState.bio,
+                            location = uiState.location,
+                            selectedCategory = uiState.selectedCategory,
+                            profession = uiState.profession,
+                            availableProfessions = uiState.availableProfessions,
+                            usernameError = uiState.usernameError,
+                            usernameAvailability = uiState.usernameAvailability,
+                            headlineError = uiState.headlineError,
+                            categoryError = uiState.categoryError,
+                            professionError = uiState.professionError,
+                            onUsernameChange = viewModel::onUsernameChange,
+                            onHeadlineChange = viewModel::onHeadlineChange,
+                            onBioChange = viewModel::onBioChange,
+                            onLocationChange = viewModel::onLocationChange,
+                            onCategoryChange = viewModel::onCategoryChange,
+                            onProfessionChange = viewModel::onProfessionChange,
                             onNext = viewModel::nextStep,
-                            onBack = viewModel::previousStep
-                        )
-                    }
-
-                    OnboardingUiState.EXPERIENCE_STEP -> {
-                        ExperienceStepScreen(
-                            experienceLevel = uiState.experienceLevel,
-                            experienceLevelError = uiState.experienceLevelError,
-                            isLoading = uiState.isLoading,
-                            onExperienceLevelChange = viewModel::onExperienceLevelChange,
-                            onComplete = viewModel::nextStep,
-                            onBack = viewModel::previousStep
+                            onBack = onBack
                         )
                     }
                 }
             }
         }
 
-        // =================================================
-        // Global Error Message Overlay
-        // =================================================
-        uiState.errorMessage?.let { errorMessage ->
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 8.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFFEE4E2))
-                    .padding(12.dp)
-            ) {
-                Text(
-                    text = errorMessage,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                    color = Color(0xFFD92D20)
-                )
-            }
-        }
     }
 }

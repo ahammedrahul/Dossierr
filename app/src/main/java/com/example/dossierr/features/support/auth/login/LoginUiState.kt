@@ -51,6 +51,8 @@ data class LoginUiState(
 
     val errorMessage: String? = null,
 
+    val successMessage: String? = null,
+
     // =================================================
     // Navigation
     // =================================================

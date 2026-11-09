@@ -150,8 +150,7 @@ class EditPortfolioViewModel @Inject constructor(
                                 isLoading = false,
 
                                 errorMessage =
-                                    error.message
-                                        ?: "Unable to load portfolio."
+                                    "Unable to load portfolio."
                             )
                     }
                 )
@@ -164,8 +163,7 @@ class EditPortfolioViewModel @Inject constructor(
                         isLoading = false,
 
                         errorMessage =
-                            exception.message
-                                ?: "Unable to load portfolio."
+                            "Unable to load portfolio."
                     )
             }
         }
@@ -377,8 +375,7 @@ class EditPortfolioViewModel @Inject constructor(
                                 isSaved = false,
 
                                 errorMessage =
-                                    error.message
-                                        ?: "Unable to save portfolio."
+                                    "Unable to save portfolio."
                             )
                     }
                 )
@@ -393,8 +390,7 @@ class EditPortfolioViewModel @Inject constructor(
                         isSaved = false,
 
                         errorMessage =
-                            exception.message
-                                ?: "Unable to save portfolio."
+                            "Unable to save portfolio."
                     )
             }
         }

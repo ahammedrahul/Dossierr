@@ -21,9 +21,9 @@ fun LoginHeader() {
 
     val darkAquaGradient = Brush.horizontalGradient(
         colors = listOf(
-            Color(0xFF004D40),
-            Color(0xFF00695C),
-            Color(0xFF00897B)
+            MaterialTheme.colorScheme.primary,
+            MaterialTheme.colorScheme.tertiary,
+            MaterialTheme.colorScheme.secondary
         )
     )
 
@@ -49,7 +49,7 @@ fun LoginHeader() {
         Text(
             text = "Build Your Professional Identity",
             style = MaterialTheme.typography.bodyLarge,
-            color = Color.Black
+            color = MaterialTheme.colorScheme.onSurface
         )
 
         Spacer(modifier = Modifier.height(36.dp))

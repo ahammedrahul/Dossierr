@@ -1,28 +1,46 @@
 package com.example.dossierr.features.primary.home
 
-data class ProjectUiModel(
-    val id: String,
-    val title: String,
-    val heading: String,
-    val description: String,
-    val imageUrl: String,
-    val techStack: List<String>,
-    val likeCount: Int = 0,
-    val isLiked: Boolean = false,
-    val category: String
+import com.example.dossierr.domain.model.PublicUserSummary
+import com.example.dossierr.domain.model.WorkItem
+import com.example.dossierr.domain.model.WorkItemComment
+
+data class HomeCommentUiModel(
+    val comment: WorkItemComment,
+    val author: PublicUserSummary?
+)
+
+data class HomeProjectUiModel(
+    val work: WorkItem,
+    val owner: PublicUserSummary?,
+    val portfolioProfileImageUrl: String? = null
 )
 
 data class HomeUiState(
-    val isLoading: Boolean = false,
-    val projects: List<ProjectUiModel> = emptyList(),
-    val categories: List<String> = listOf("All Projects", "Android", "Web App", "Full Stack", "UI/UX"),
-    val selectedCategory: String = "All Projects",
-    val errorMessage: String? = null
+    val isLoading: Boolean = true,
+    val projects: List<HomeProjectUiModel> = emptyList(),
+    val recommendations: List<PublicUserSummary> = emptyList(),
+    val selectedProfession: String? = null,
+    val isLoadingMore: Boolean = false,
+    val hasMore: Boolean = true,
+    val errorMessage: String? = null,
+    val actionError: String? = null,
+    val busyLikeWorkIds: Set<String> = emptySet(),
+    val savedWorkIds: Set<String> = emptySet(),
+    val reportedWorkIds: Set<String> = emptySet(),
+    val sentLinkRequestIds: Set<String> = emptySet(),
+    val busyUserIds: Set<String> = emptySet(),
+    val commentsByWorkId: Map<String, List<HomeCommentUiModel>> = emptyMap(),
+    val loadingCommentsFor: Set<String> = emptySet(),
+    val postingCommentFor: Set<String> = emptySet(),
+    val commentError: String? = null,
+    val currentUserFullName: String? = null
 ) {
-    val filteredProjects: List<ProjectUiModel>
-        get() = if (selectedCategory == "All Projects") {
-            projects
-        } else {
-            projects.filter { it.category == selectedCategory }
+    val featuredProjects: List<HomeProjectUiModel>
+        get() = projects.filter { it.work.isPinned }.take(3)
+
+    val visibleRecommendations: List<PublicUserSummary>
+        get() = recommendations.filter { person ->
+            selectedProfession == null ||
+                person.headline.contains(selectedProfession.removeSuffix("s"), ignoreCase = true)
         }
 }

@@ -58,9 +58,9 @@ fun AuthTextField(
     } else {
         Brush.horizontalGradient(
             colors = listOf(
-                Color(0xFF00695C),
-                Color(0xFF00897B),
-                Color(0xFF00A896)
+                MaterialTheme.colorScheme.primary,
+                MaterialTheme.colorScheme.primary,
+                MaterialTheme.colorScheme.primary
             )
         )
     }
@@ -76,7 +76,7 @@ fun AuthTextField(
             color = if (hasError) {
                 MaterialTheme.colorScheme.error
             } else {
-                Color(0xFF222222)
+                MaterialTheme.colorScheme.onSurface
             },
             modifier = Modifier.padding(
                 start = 4.dp,
@@ -95,7 +95,7 @@ fun AuthTextField(
             keyboardActions = keyboardActions,
             visualTransformation = visualTransformation,
             cursorBrush = SolidColor(
-                Color(0xFF00695C)
+                MaterialTheme.colorScheme.primary
             ),
             textStyle = TextStyle(
                 color = Color(0xFF111111),
@@ -134,7 +134,7 @@ fun AuthTextField(
                         if (value.isEmpty() && placeholder.isNotEmpty()) {
                             Text(
                                 text = placeholder,
-                                color = Color(0xFF777777),
+                                color = Color(0xFF707070),
                                 style = MaterialTheme.typography.bodyLarge
                             )
                         }

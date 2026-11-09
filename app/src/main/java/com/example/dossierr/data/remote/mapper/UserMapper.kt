@@ -24,7 +24,8 @@ fun UserDto.toDomain(): User {
         // Profile Information
         headline = headline,
         bio = bio,
-        location = location,
+        // The domain model represents an absent location as its default empty value.
+        location = location.orEmpty(),
 
         // Professional Information
         profession = profession

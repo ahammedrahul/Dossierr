@@ -1,10 +1,10 @@
 package com.example.dossierr.features.primary.profile
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,96 +18,92 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.DynamicFeed
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.PeopleOutline
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.ripple.rememberRipple
+import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.dossierr.features.primary.profile.components.ProfileContent
-import com.example.dossierr.features.primary.profile.components.ProfileContentTabs
 import com.example.dossierr.features.primary.profile.components.ProfileHeader
+import com.example.dossierr.core.ui.components.BuiltInProfileAvatar
+import com.example.dossierr.core.ui.components.profileAvatarFor
+import com.example.dossierr.core.ui.components.profileAvatarOptions
 
 // =========================================================
-// Dark Aqua Theme Colors & Gradients
+// Color Palette & Light Aqua Styling Constants
 // =========================================================
 
-private val DarkAquaPrimary = Color(0xFF0083B0)
-private val DarkAquaSecondary = Color(0xFF00B4DB)
+private val BorderSubtle = Color(0xFFE4E4E7)
+private val BackgroundSurface = Color(0xFFFAFAFA)
+private val AccentDark = Color(0xFF18181B)
 
-private val DarkAquaGradient = Brush.horizontalGradient(
-    colors = listOf(
-        DarkAquaPrimary,
-        DarkAquaSecondary
-    )
-)
+// Light Aqua Palette
+private val LightAquaBorder = Color(0xFFB2EBF2)
+private val AquaPrimary = Color(0xFF0083B0)
 
 @Composable
 fun ProfileScreen(
     onSettingsClick: () -> Unit = {},
     onLinkedClick: () -> Unit = {},
-    onCreatePostClick: () -> Unit = {},
+    onProfileAvatarSelected: (String) -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
-
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    var showAvatarPicker by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.background)
     ) {
         when {
-
-            // =================================================
-            // Loading State
-            // =================================================
-
             uiState.isLoading -> {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator(
-                        color = DarkAquaPrimary,
-                        strokeWidth = 2.5.dp
+                        color = MaterialTheme.colorScheme.primary,
+                        strokeWidth = 2.dp
                     )
                 }
             }
-
-            // =================================================
-            // Error State
-            // =================================================
 
             uiState.errorMessage != null -> {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(24.dp),
+                        .padding(16.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -121,109 +117,305 @@ fun ProfileScreen(
                 }
             }
 
-            // =================================================
-            // Profile Main Content
-            // =================================================
-
             else -> {
-                val hasNoContent = uiState.posts.isEmpty() &&
-                        uiState.images.isEmpty() &&
-                        uiState.videos.isEmpty() &&
-                        uiState.vlogs.isEmpty()
-
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-
-                    // =========================================
                     // Profile Header
-                    // =========================================
-
                     item {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp)
-                                .padding(top = 16.dp)
+                                .padding(horizontal = 16.dp)
                         ) {
                             ProfileHeader(
                                 fullName = uiState.fullName,
+                                username = uiState.username,
                                 headline = uiState.headline,
                                 profession = uiState.profession,
-                                profileImageUrl = uiState.profileImageUrl
+                                profileImageUrl = uiState.profileImageUrl,
+                                onAvatarClick = { showAvatarPicker = true }
                             )
                         }
                     }
 
-                    // =========================================
-                    // Linked Metric Card (Connections count)
-                    // =========================================
-
+                    // Network Metric Card
                     item {
-                        LinkedMetricCard(
+                        LinkedMetricDetails(
                             linkedCount = uiState.syncedCount,
                             onLinkedClick = onLinkedClick,
-                            modifier = Modifier.padding(horizontal = 20.dp)
+                            modifier = Modifier.padding(horizontal = 16.dp)
                         )
                     }
 
-                    // =========================================
-                    // Sleek Divider Line
-                    // =========================================
-
+                    // Divider
                     item {
                         HorizontalDivider(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp),
+                                .padding(horizontal = 16.dp),
                             thickness = 1.dp,
-                            color = Color(0xFFF1F5F9)
+                            color = MaterialTheme.colorScheme.outlineVariant
                         )
                     }
 
-                    // =========================================
-                    // Content Category Navigation Tabs
-                    // =========================================
 
-                    item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp)
-                        ) {
-                            ProfileContentTabs(
-                                selectedContentType = uiState.selectedContentType,
-                                onContentTypeSelected = viewModel::onContentTypeSelected
-                            )
+                }
+            }
+        }
+
+        if (showAvatarPicker) {
+            AlertDialog(
+                onDismissRequest = { showAvatarPicker = false },
+                title = { Text("Choose your avatar", color = MaterialTheme.colorScheme.onSurface) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        profileAvatarOptions.chunked(4).forEach { rowOptions ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                rowOptions.forEach { option ->
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .clickable {
+                                                viewModel.selectProfileAvatar(option.id)
+                                                onProfileAvatarSelected(option.storedValue)
+                                                showAvatarPicker = false
+                                            }
+                                            .padding(6.dp)
+                                    ) {
+                                        BuiltInProfileAvatar(option, 52.dp)
+                                        Text(
+                                            text = option.id.replaceFirstChar { it.uppercase() },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showAvatarPicker = false }) {
+                        Text("Close")
+                    }
+                },
+                containerColor = MaterialTheme.colorScheme.surface
+            )
+        }
+    }
+}
 
-                    // =========================================
-                    // Empty Post State or Selected Profile Content
-                    // =========================================
+@Composable
+private fun LinkedMetricDetails(
+    linkedCount: Int,
+    onLinkedClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onLinkedClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.PeopleOutline,
+                        contentDescription = "Connections",
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
 
-                    item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp)
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column {
+                    Text(
+                        text = "Linked",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    Text(
+                        text = "Connections in your network",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.primary)
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "$linkedCount",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+}
+
+@OptIn(ExperimentalAnimationApi::class)
+@Composable
+private fun SuggestedUserCard(
+    user: SuggestedUser,
+    onConnectClick: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var isLinking by remember { mutableStateOf(false) }
+
+    Surface(
+        modifier = Modifier
+            .width(156.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .border(1.dp, BorderSubtle, RoundedCornerShape(14.dp)),
+        color = MaterialTheme.colorScheme.surfaceVariant
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
+        ) {
+            // Dismiss Button
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .size(22.dp)
+                    .align(Alignment.TopEnd)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Close,
+                    contentDescription = "Dismiss",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Spacer(modifier = Modifier.height(4.dp))
+
+                // User Avatar Circle
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .border(1.5.dp, LightAquaBorder, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = user.name.take(1).uppercase(),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AquaPrimary
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Name & Role Labels
+                Text(
+                    text = user.name,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                Text(
+                    text = user.role,
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Light Aqua Action Button with 'Link' to 'Linking' Transition
+                Button(
+                    onClick = {
+                        if (!isLinking) {
+                            isLinking = true
+                            onConnectClick()
+                        }
+                    },
+                    enabled = !isLinking,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(34.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        disabledContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                        disabledContentColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                    ),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, LightAquaBorder),
+                    contentPadding = PaddingValues(0.dp)
+                ) {
+                    AnimatedContent(targetState = isLinking, label = "LinkingState") { linking ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
                         ) {
-                            if (hasNoContent) {
-                                ProfileEmptyContent(
-                                    onCreatePostClick = onCreatePostClick
+                            if (linking) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(12.dp),
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    strokeWidth = 1.5.dp
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Linking",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                             } else {
-                                ProfileContent(
-                                    selectedContentType = uiState.selectedContentType,
-                                    posts = uiState.posts,
-                                    images = uiState.images,
-                                    videos = uiState.videos,
-                                    vlogs = uiState.vlogs,
-                                    onContentClick = { item ->
-                                        /* Navigate to details */
-                                    }
+                                Icon(
+                                    imageVector = Icons.Outlined.PersonAdd,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Link",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                             }
                         }
@@ -231,210 +423,5 @@ fun ProfileScreen(
                 }
             }
         }
-    }
-}
-
-// =========================================================
-// Premium "Linked" Card for User Connections
-// =========================================================
-
-@Composable
-private fun LinkedMetricCard(
-    linkedCount: Int,
-    onLinkedClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .border(
-                width = 1.dp,
-                color = Color(0xFFE2E8F0),
-                shape = RoundedCornerShape(16.dp)
-            )
-            .clickable { onLinkedClick() },
-        color = Color(0xFFFAFAFA),
-        tonalElevation = 0.dp
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(Color(0xFFE0F7FA), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.PeopleOutline,
-                        contentDescription = "Linked",
-                        tint = DarkAquaPrimary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(14.dp))
-
-                Column {
-                    Text(
-                        text = "Linked",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A)
-                    )
-
-                    Text(
-                        text = "Connections in your network",
-                        fontSize = 12.sp,
-                        color = Color(0xFF64748B)
-                    )
-                }
-            }
-
-            // Connection Count Badge
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color(0xFFE0F7FA))
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "$linkedCount",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = DarkAquaPrimary
-                )
-            }
-        }
-    }
-}
-
-// =========================================================
-// Dark Aqua Empty Content State
-// =========================================================
-
-@Composable
-private fun ProfileEmptyContent(
-    onCreatePostClick: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        // Hero Graphic with Clickable Add Icon
-        Box(
-            modifier = Modifier.size(140.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            // Soft Light Aqua Backing Circle
-            Box(
-                modifier = Modifier
-                    .size(120.dp)
-                    .background(Color(0xFFEBF8FA), CircleShape)
-            )
-
-            // Star Sparkle Left Accent
-            Icon(
-                imageVector = Icons.Outlined.Star,
-                contentDescription = null,
-                tint = DarkAquaSecondary,
-                modifier = Modifier
-                    .size(16.dp)
-                    .align(Alignment.TopStart)
-                    .padding(start = 8.dp, top = 16.dp)
-            )
-
-            // AutoAwesome Right Accent
-            Icon(
-                imageVector = Icons.Outlined.AutoAwesome,
-                contentDescription = null,
-                tint = DarkAquaSecondary,
-                modifier = Modifier
-                    .size(16.dp)
-                    .align(Alignment.CenterEnd)
-            )
-
-            // Front Illustration Card
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = Color.White,
-                shadowElevation = 6.dp,
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                modifier = Modifier.size(80.dp)
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.DynamicFeed,
-                        contentDescription = null,
-                        tint = DarkAquaPrimary,
-                        modifier = Modifier.size(36.dp)
-                    )
-                }
-            }
-
-
-
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .align(Alignment.BottomEnd)
-                            .padding(end = 6.dp, bottom = 6.dp)
-                            .clip(CircleShape)
-                            .background(DarkAquaGradient)
-                            .border(2.5.dp, Color.White, CircleShape)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = ripple(bounded = true, radius = 20.dp, color = Color.White)
-                            ) { onCreatePostClick() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Add,
-                            contentDescription = "Create Post",
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Headline Text
-        Text(
-            text = "No posts shared yet",
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.3).sp
-            ),
-            color = Color(0xFF0F172A),
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        // Body Text
-        Text(
-            text = "Tap the plus icon above to post your first update.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color(0xFF64748B),
-            textAlign = TextAlign.Center,
-            lineHeight = 20.sp,
-            modifier = Modifier.padding(horizontal = 24.dp)
-        )
     }
 }

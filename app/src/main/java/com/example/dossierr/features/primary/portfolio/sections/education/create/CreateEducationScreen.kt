@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -83,14 +84,6 @@ private val DarkAquaPrimary =
 private val DarkAquaSecondary =
     Color(0xFF00B4DB)
 
-private val DarkAquaBadgeBg =
-    Color(0xFFE0F7FA)
-
-private val TextPrimary =
-    Color(0xFF0F172A)
-
-private val TextSecondary =
-    Color(0xFF64748B)
 
 private val CardBorderColor =
     Color(0xFFE2E8F0)
@@ -98,16 +91,11 @@ private val CardBorderColor =
 private val DarkAquaGradient =
     Brush.horizontalGradient(
         colors = listOf(
-            DarkAquaPrimary,
-            DarkAquaSecondary
+            Color(0xFF0083B0),
+            Color(0xFF0083B0)
         )
     )
 
-private val GlassmorphicBg =
-    Color.White.copy(alpha = 0.90f)
-
-private val GlassmorphicBorder =
-    Color.White.copy(alpha = 0.7f)
 
 
 // =============================================================================
@@ -278,7 +266,7 @@ fun CreateEducationScreen(
 
                 Text(
                     text = "Select Document Type",
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp
                 )
@@ -305,7 +293,7 @@ fun CreateEducationScreen(
                                         )
                                     )
                                     .background(
-                                        DarkAquaBadgeBg
+                                        MaterialTheme.colorScheme.primaryContainer
                                     )
                                     .clickable {
 
@@ -354,7 +342,7 @@ fun CreateEducationScreen(
 
                     Text(
                         text = "Cancel",
-                        color = TextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -372,7 +360,7 @@ fun CreateEducationScreen(
             modifier.fillMaxSize(),
 
         containerColor =
-            Color(0xFFF8FAFC),
+            MaterialTheme.colorScheme.background,
 
         contentWindowInsets =
             WindowInsets(0, 0, 0, 0),
@@ -424,15 +412,9 @@ fun CreateEducationScreen(
                         ambientColor =
                             Color.Black
                                 .copy(alpha = 0.03f)
-                    )
-                    .border(
-                        1.dp,
-                        GlassmorphicBorder,
-                        RoundedCornerShape(20.dp)
                     ),
-
                 color =
-                    GlassmorphicBg,
+                    MaterialTheme.colorScheme.surface,
 
                 shape =
                     RoundedCornerShape(20.dp)
@@ -486,7 +468,7 @@ fun CreateEducationScreen(
                                     "Back",
 
                                 tint =
-                                    TextPrimary,
+                                    MaterialTheme.colorScheme.onSurface,
 
                                 modifier =
                                     Modifier.size(20.dp)
@@ -500,7 +482,7 @@ fun CreateEducationScreen(
                                 .size(32.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    DarkAquaBadgeBg
+                                    MaterialTheme.colorScheme.primaryContainer
                                 ),
 
                             contentAlignment =
@@ -541,7 +523,7 @@ fun CreateEducationScreen(
                                 FontWeight.Bold,
 
                             color =
-                                TextPrimary
+                                MaterialTheme.colorScheme.onSurface
                         )
                     }
 
@@ -802,15 +784,10 @@ fun CreateEducationScreen(
                         spotColor =
                             DarkAquaPrimary
                                 .copy(alpha = 0.08f)
-                    )
-                    .border(
-                        1.dp,
-                        GlassmorphicBorder,
-                        RoundedCornerShape(20.dp)
                     ),
 
                 color =
-                    GlassmorphicBg,
+                    MaterialTheme.colorScheme.surface,
 
                 shape =
                     RoundedCornerShape(20.dp)
@@ -843,7 +820,7 @@ fun CreateEducationScreen(
                                 FontWeight.Bold,
 
                             color =
-                                TextPrimary
+                                MaterialTheme.colorScheme.onSurface
                         )
 
                         Text(
@@ -854,7 +831,7 @@ fun CreateEducationScreen(
                                 12.sp,
 
                             color =
-                                TextSecondary
+                                MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
@@ -872,7 +849,7 @@ fun CreateEducationScreen(
                                 RoundedCornerShape(12.dp)
                             )
                             .background(
-                                DarkAquaBadgeBg
+                                MaterialTheme.colorScheme.primaryContainer
                             )
                             .border(
                                 1.dp,
@@ -1116,7 +1093,7 @@ private fun CustomOutlinedTextField(
 
             Text(
                 text = placeholder,
-                color = TextSecondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp
             )
         },
@@ -1136,31 +1113,31 @@ private fun CustomOutlinedTextField(
             OutlinedTextFieldDefaults.colors(
 
                 focusedContainerColor =
-                    Color.White,
+                    MaterialTheme.colorScheme.surface,
 
                 unfocusedContainerColor =
-                    Color.White,
+                    MaterialTheme.colorScheme.surface,
 
                 focusedBorderColor =
-                    DarkAquaPrimary,
+                    MaterialTheme.colorScheme.primary,
 
                 unfocusedBorderColor =
-                    CardBorderColor,
+                    MaterialTheme.colorScheme.outlineVariant,
 
                 focusedLabelColor =
-                    DarkAquaPrimary,
+                    MaterialTheme.colorScheme.primary,
 
                 unfocusedLabelColor =
-                    TextSecondary,
+                    MaterialTheme.colorScheme.onSurfaceVariant,
 
                 focusedTextColor =
-                    TextPrimary,
+                    MaterialTheme.colorScheme.onSurface,
 
                 unfocusedTextColor =
-                    TextPrimary,
+                    MaterialTheme.colorScheme.onSurface,
 
                 cursorColor =
-                    DarkAquaPrimary
+                    MaterialTheme.colorScheme.primary
             )
     )
 }
@@ -1187,7 +1164,7 @@ private fun SelectedDocumentRow(
                 RoundedCornerShape(12.dp)
             )
             .background(
-                Color.White
+                MaterialTheme.colorScheme.surface
             )
             .border(
                 1.dp,
@@ -1224,7 +1201,7 @@ private fun SelectedDocumentRow(
                     .size(34.dp)
                     .clip(CircleShape)
                     .background(
-                        DarkAquaBadgeBg
+                        MaterialTheme.colorScheme.primaryContainer
                     ),
 
                 contentAlignment =
@@ -1266,7 +1243,7 @@ private fun SelectedDocumentRow(
                         FontWeight.SemiBold,
 
                     color =
-                        TextPrimary
+                        MaterialTheme.colorScheme.onSurface
                 )
 
                 Text(
@@ -1278,7 +1255,7 @@ private fun SelectedDocumentRow(
                         11.sp,
 
                     color =
-                        TextSecondary
+                        MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -1298,7 +1275,7 @@ private fun SelectedDocumentRow(
                     "Remove document",
 
                 tint =
-                    TextSecondary,
+                    MaterialTheme.colorScheme.onSurfaceVariant,
 
                 modifier =
                     Modifier.size(18.dp)
@@ -1331,7 +1308,7 @@ private fun EducationSwitchRow(
                 RoundedCornerShape(12.dp)
             )
             .background(
-                Color.White
+                MaterialTheme.colorScheme.surface
             )
             .border(
                 1.dp,
@@ -1362,7 +1339,7 @@ private fun EducationSwitchRow(
                 FontWeight.Medium,
 
             color =
-                TextPrimary
+                MaterialTheme.colorScheme.onSurface
         )
 
 
@@ -1384,7 +1361,7 @@ private fun EducationSwitchRow(
                         DarkAquaPrimary,
 
                     uncheckedThumbColor =
-                        TextSecondary,
+                        MaterialTheme.colorScheme.onSurfaceVariant,
 
                     uncheckedTrackColor =
                         CardBorderColor,

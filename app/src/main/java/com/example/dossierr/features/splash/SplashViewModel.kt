@@ -121,9 +121,9 @@ class SplashViewModel @Inject constructor(
             authenticatedUser == null
         ) {
 
-            // No restorable authenticated session exists.
-
-            return Destination.Intro
+            // Start unauthenticated users on Login, where they can
+            // choose to register or sign in.
+            return Destination.Login
         }
 
         // =================================================
@@ -137,7 +137,9 @@ class SplashViewModel @Inject constructor(
 
         val profileExists =
             profileExistsResult.getOrElse {
-                return Destination.Intro
+                // A profile lookup failure must not send an authenticated
+                // user into onboarding as if no profile existed.
+                return Destination.Login
             }
 
         // =================================================

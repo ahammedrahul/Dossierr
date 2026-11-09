@@ -1,11 +1,13 @@
 package com.example.dossierr.features.primary.profile.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Logout
@@ -18,25 +20,28 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileMenuSheet(
+    isDarkTheme: Boolean,
+    onThemeChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onProfileDetailsClick: () -> Unit,
     onLogoutClick: () -> Unit
@@ -50,7 +55,7 @@ fun ProfileMenuSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.White
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
 
         Column(
@@ -73,7 +78,7 @@ fun ProfileMenuSheet(
                     horizontal = 24.dp,
                     vertical = 16.dp
                 ),
-                color = Color.Black,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.headlineSmall
             )
@@ -93,7 +98,7 @@ fun ProfileMenuSheet(
                     .clickable(onClick = onProfileDetailsClick),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.surface
                 ),
                 elevation = CardDefaults.cardElevation(
                     defaultElevation = 3.dp
@@ -106,7 +111,7 @@ fun ProfileMenuSheet(
 
                         Text(
                             text = "Profile details",
-                            color = Color.Black,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold
                         )
                     },
@@ -115,29 +120,27 @@ fun ProfileMenuSheet(
 
                         Text(
                             text = "View your account information",
-                            color = Color.Gray
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },
 
                     leadingContent = {
-
-                        Icon(
-                            imageVector = Icons.Outlined.PersonOutline,
-                            contentDescription = null,
-                            tint = Color.Unspecified,
-                            modifier = Modifier.drawWithCache {
-
-                                onDrawWithContent {
-
-                                    drawContent()
-
-                                    drawRect(
-                                        brush = AquaGradient,
-                                        blendMode = BlendMode.SrcAtop
-                                    )
-                                }
-                            }
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .background(
+                                    MaterialTheme.colorScheme.primaryContainer,
+                                    RoundedCornerShape(12.dp)
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.PersonOutline,
+                                contentDescription = "Profile details",
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                     },
 
                     trailingContent = {
@@ -145,12 +148,12 @@ fun ProfileMenuSheet(
                         Icon(
                             imageVector = Icons.Outlined.ChevronRight,
                             contentDescription = null,
-                            tint = Color(0xFF0097A7)
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     },
 
                     colors = ListItemDefaults.colors(
-                        containerColor = Color.White
+                        containerColor = MaterialTheme.colorScheme.surface
                     )
                 )
             }
@@ -158,6 +161,22 @@ fun ProfileMenuSheet(
 
 
 
+
+            ListItem(
+                headlineContent = { Text("Dark mode", fontWeight = FontWeight.SemiBold) },
+                supportingContent = { Text("Use a darker appearance across the app") },
+                leadingContent = {
+                    Icon(
+                        imageVector = if (isDarkTheme) Icons.Outlined.DarkMode else Icons.Outlined.LightMode,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                },
+                trailingContent = {
+                    Switch(checked = isDarkTheme, onCheckedChange = onThemeChange)
+                },
+                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface)
+            )
 
             // =================================================
             // Logout
@@ -173,7 +192,7 @@ fun ProfileMenuSheet(
                     },
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.surface
                 ),
                 elevation = CardDefaults.cardElevation(
                     defaultElevation = 3.dp
@@ -188,7 +207,7 @@ fun ProfileMenuSheet(
                             text = "Log out",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFFD32F2F)
+                            color = MaterialTheme.colorScheme.error
                         )
                     },
 
@@ -196,7 +215,7 @@ fun ProfileMenuSheet(
 
                         Text(
                             text = "Sign out of your Dossierr account",
-                            color = Color.Gray
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },
 
@@ -205,12 +224,12 @@ fun ProfileMenuSheet(
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.Logout,
                             contentDescription = null,
-                            tint = Color(0xFFD32F2F)
+                            tint = MaterialTheme.colorScheme.error
                         )
                     },
 
                     colors = ListItemDefaults.colors(
-                        containerColor = Color.White
+                        containerColor = MaterialTheme.colorScheme.surface
                     )
                 )
             }
@@ -230,11 +249,3 @@ private fun Modifier.profileMenuClickable(
         onClick = onClick
     )
 }
-
-private val AquaGradient = Brush.linearGradient(
-    colors = listOf(
-        Color(0xFF00E5FF),
-        Color(0xFF00B8D4),
-        Color(0xFF0097A7)
-    )
-)

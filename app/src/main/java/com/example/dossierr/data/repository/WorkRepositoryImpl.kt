@@ -5,6 +5,7 @@ import com.example.dossierr.data.remote.mapper.toDomain
 import com.example.dossierr.data.remote.mapper.toDto
 import com.example.dossierr.data.remote.supabase.database.WorkRemoteDataSource
 import com.example.dossierr.domain.model.WorkItem
+import com.example.dossierr.domain.repository.AuthRepository
 import com.example.dossierr.domain.repository.WorkRepository
 import javax.inject.Inject
 
@@ -23,7 +24,8 @@ import javax.inject.Inject
  * Supabase.
  */
 class WorkRepositoryImpl @Inject constructor(
-    private val workRemoteDataSource: WorkRemoteDataSource
+    private val workRemoteDataSource: WorkRemoteDataSource,
+    private val authRepository: AuthRepository
 ) : WorkRepository {
 
 
@@ -41,18 +43,47 @@ class WorkRepositoryImpl @Inject constructor(
      */
     override suspend fun getPortfolioWork(
         portfolioId: String
-    ): Result<List<WorkItem>> {
+    ): Result<List<WorkItem>> = runCatching {
+        workRemoteDataSource.getPortfolioWork(portfolioId).map { it.toDomain() }
+    }
 
-        return runCatching {
+    override suspend fun getHomeFeed(
+        cursorCreatedAt: String?,
+        cursorId: String?,
+        pageSize: Int,
+        excludeUserId: String
+    ): Result<List<WorkItem>> = runCatching {
+        workRemoteDataSource.getHomeFeed(cursorCreatedAt, cursorId, pageSize, excludeUserId).map { it.toDomain() }
+    }
 
-            workRemoteDataSource
-                .getPortfolioWork(
-                    portfolioId = portfolioId
-                )
-                .map { workItemDto ->
+    override suspend fun setWorkLike(workItemId: String, isLiked: Boolean): Result<Int> = runCatching {
+        workRemoteDataSource.setWorkLike(workItemId, isLiked)
+    }
 
-                    workItemDto.toDomain()
-                }
+    override suspend fun setWorkBookmark(workItemId: String, isSaved: Boolean): Result<Unit> = runCatching {
+        workRemoteDataSource.setWorkBookmark(workItemId, isSaved)
+    }
+
+    override suspend fun getWorkItemInteractions(workItemIds: Set<String>): Result<List<com.example.dossierr.domain.model.WorkItemInteraction>> = runCatching {
+        workRemoteDataSource.getWorkItemInteractions(workItemIds).map {
+            com.example.dossierr.domain.model.WorkItemInteraction(it.workItemId, it.isLiked, it.isSaved)
+        }
+    }
+
+    override suspend fun reportWorkItem(workItemId: String): Result<Unit> = runCatching {
+        workRemoteDataSource.reportWorkItem(workItemId)
+    }
+
+    override suspend fun getWorkItemComments(workItemId: String): Result<List<com.example.dossierr.domain.model.WorkItemComment>> = runCatching {
+        workRemoteDataSource.getWorkItemComments(workItemId).map { dto ->
+            com.example.dossierr.domain.model.WorkItemComment(dto.id, dto.workItemId, dto.userId, dto.body, dto.createdAt)
+        }
+    }
+
+    override suspend fun createWorkItemComment(workItemId: String, body: String): Result<com.example.dossierr.domain.model.WorkItemComment> = runCatching {
+        val userId = authRepository.getCurrentUser()?.id ?: error("Sign in to comment")
+        workRemoteDataSource.createWorkItemComment(workItemId, userId, body).let { dto ->
+            com.example.dossierr.domain.model.WorkItemComment(dto.id, dto.workItemId, dto.userId, dto.body, dto.createdAt)
         }
     }
 

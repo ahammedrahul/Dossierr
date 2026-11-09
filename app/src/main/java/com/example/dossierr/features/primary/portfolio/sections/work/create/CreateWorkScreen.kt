@@ -121,6 +121,13 @@ fun CreateWorkScreen(
     val uiState by
     viewModel.uiState.collectAsState()
 
+    val isJournalismWork = uiState.workType in setOf(
+        WorkItemType.JOURNALISM_WORK,
+        WorkItemType.ARTICLE,
+        WorkItemType.BLOG,
+        WorkItemType.STORY
+    )
+
 
     // =================================================
     // Initialize Form
@@ -204,6 +211,19 @@ fun CreateWorkScreen(
     }
 
 
+    if (uiState.isInitializing) {
+        Column(
+            modifier = modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(12.dp))
+            Text("Preparing your project form", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        return
+    }
+
     // =================================================
     // Colors
     // =================================================
@@ -213,12 +233,9 @@ fun CreateWorkScreen(
 
             colors =
                 listOf(
-
-                    Color(0xFF003554),
-
-                    Color(0xFF006494),
-
-                    Color(0xFF00A8E8)
+                    Color(0xFF0083B0),
+                    Color(0xFF0083B0),
+                    Color(0xFF0083B0)
                 )
         )
 
@@ -228,11 +245,11 @@ fun CreateWorkScreen(
 
 
     val darkText =
-        Color(0xFF101828)
+        MaterialTheme.colorScheme.onSurface
 
 
     val mutedText =
-        Color(0xFF667085)
+        MaterialTheme.colorScheme.onSurfaceVariant
 
 
     // =================================================
@@ -267,7 +284,7 @@ fun CreateWorkScreen(
             modifier
                 .fillMaxSize()
                 .background(
-                    pureWhite
+                    MaterialTheme.colorScheme.background
                 )
                 .verticalScroll(
                     rememberScrollState()
@@ -429,7 +446,7 @@ fun CreateWorkScreen(
         SectionTitle(
 
             text =
-                "Work Type",
+                if (isJournalismWork) "Story Format" else "Work Type",
 
             textColor =
                 darkText
@@ -453,7 +470,7 @@ fun CreateWorkScreen(
         SectionTitle(
 
             text =
-                "Basic Information",
+                if (isJournalismWork) "Story Details" else "Basic Information",
 
             textColor =
                 darkText
@@ -473,10 +490,10 @@ fun CreateWorkScreen(
                 viewModel::onTitleChanged,
 
             label =
-                "Title",
+                if (isJournalismWork) "Story Headline" else "Title",
 
             placeholder =
-                "e.g. Smart Traffic Management System",
+                if (isJournalismWork) "e.g. Ground Report: Life in the Hills" else "e.g. Smart Traffic Management System",
 
             isError =
                 uiState.errorMessage != null,
@@ -499,10 +516,10 @@ fun CreateWorkScreen(
                 viewModel::onSubtitleChanged,
 
             label =
-                "Subtitle",
+                if (isJournalismWork) "Story Format / Category" else "Subtitle",
 
             placeholder =
-                "A short professional subtitle",
+                if (isJournalismWork) "Field Report, Investigative Report, Feature Story" else "A short professional subtitle",
 
             singleLine =
                 true
@@ -522,10 +539,10 @@ fun CreateWorkScreen(
                 viewModel::onShortDescriptionChanged,
 
             label =
-                "Short Description",
+                if (isJournalismWork) "Story Summary" else "Short Description",
 
             placeholder =
-                "A short summary of your work",
+                if (isJournalismWork) "A concise introduction shown on your portfolio" else "A short summary of your work",
 
             minLines =
                 2,
@@ -548,10 +565,10 @@ fun CreateWorkScreen(
                 viewModel::onDetailedDescriptionChanged,
 
             label =
-                "Detailed Description",
+                if (isJournalismWork) "Report Details" else "Detailed Description",
 
             placeholder =
-                "Describe your work, contribution, process, and outcome",
+                if (isJournalismWork) "Summarize your reporting, key findings, and context" else "Describe your work, contribution, process, and outcome",
 
             minLines =
                 4,
@@ -561,24 +578,51 @@ fun CreateWorkScreen(
         )
 
 
+        if (isJournalismWork) {
+            SectionTitle(text = "Reporting & Publication", textColor = darkText)
+
+            CustomStyledTextField(
+                value = uiState.additionalDetails["publisher"].orEmpty(),
+                onValueChange = { viewModel.onAdditionalDetailsChanged(uiState.additionalDetails + ("publisher" to it)) },
+                label = "Publication or outlet",
+                placeholder = "Newspaper, magazine, or media organization",
+                singleLine = true
+            )
+            CustomStyledTextField(
+                value = uiState.additionalDetails["byline"].orEmpty(),
+                onValueChange = { viewModel.onAdditionalDetailsChanged(uiState.additionalDetails + ("byline" to it)) },
+                label = "Byline",
+                placeholder = "Your name as it appears with the story",
+                singleLine = true
+            )
+            CustomStyledTextField(
+                value = uiState.additionalDetails["reporting_location"].orEmpty(),
+                onValueChange = { viewModel.onAdditionalDetailsChanged(uiState.additionalDetails + ("reporting_location" to it)) },
+                label = "Reporting location",
+                placeholder = "City, region, or community covered",
+                singleLine = true
+            )
+            CustomStyledTextField(
+                value = uiState.additionalDetails["published_date"].orEmpty(),
+                onValueChange = { viewModel.onAdditionalDetailsChanged(uiState.additionalDetails + ("published_date" to it)) },
+                label = "Publication date",
+                placeholder = "Month and year",
+                singleLine = true
+            )
+        }
+
         // =================================================
         // Technologies
         // =================================================
 
-        TechnologyInput(
-
-            technologies =
-                uiState.technologies,
-
-            onAddTechnology =
-                viewModel::addTechnology,
-
-            onRemoveTechnology =
-                viewModel::removeTechnology,
-
-            darkAquaGradient =
-                darkAquaGradient
-        )
+        if (!isJournalismWork) {
+            TechnologyInput(
+                technologies = uiState.technologies,
+                onAddTechnology = viewModel::addTechnology,
+                onRemoveTechnology = viewModel::removeTechnology,
+                darkAquaGradient = darkAquaGradient
+            )
+        }
 
 
         // =================================================
@@ -588,7 +632,7 @@ fun CreateWorkScreen(
         SectionTitle(
 
             text =
-                "Work Image",
+                if (isJournalismWork) "Story Image" else "Work Image",
 
             textColor =
                 darkText
@@ -623,7 +667,7 @@ fun CreateWorkScreen(
         SectionTitle(
 
             text =
-                "Links",
+                if (isJournalismWork) "Publication Link" else "Links",
 
             textColor =
                 darkText
@@ -648,7 +692,7 @@ fun CreateWorkScreen(
                 "Link Title",
 
             placeholder =
-                "View Project",
+                if (isJournalismWork) "Read Story" else "View Project",
 
             singleLine =
                 true
@@ -670,10 +714,10 @@ fun CreateWorkScreen(
             },
 
             label =
-                "Work Link",
+                if (isJournalismWork) "Published Story URL" else "Work Link",
 
             placeholder =
-                "GitHub, live website, article, publication, etc.",
+                if (isJournalismWork) "https://publication.com/story" else "GitHub, live website, article, publication, etc.",
 
             singleLine =
                 true,
@@ -683,45 +727,6 @@ fun CreateWorkScreen(
                     keyboardType =
                         KeyboardType.Uri
                 )
-        )
-
-
-        // =================================================
-        // Status
-        // =================================================
-
-        SectionTitle(
-
-            text =
-                "Status",
-
-            textColor =
-                darkText
-        )
-
-
-        CustomStyledTextField(
-
-            value =
-                uiState.status.orEmpty(),
-
-            onValueChange = {
-
-                viewModel.onStatusChanged(
-                    it.ifBlank {
-                        null
-                    }
-                )
-            },
-
-            label =
-                "Status",
-
-            placeholder =
-                "Completed / Ongoing / Paused",
-
-            singleLine =
-                true
         )
 
 
@@ -1110,7 +1115,7 @@ private fun WorkTypeDropdownSelector(
                         "Expand Work Types",
 
                     tint =
-                        Color(0xFF006494),
+                        MaterialTheme.colorScheme.primary,
 
                     modifier =
                         Modifier.size(
@@ -1133,29 +1138,21 @@ private fun WorkTypeDropdownSelector(
                                 isExpanded
                             ) {
 
-                                Color(
-                                    0xFF006494
-                                )
+                                MaterialTheme.colorScheme.primary
 
                             } else {
 
-                                Color(
-                                    0xFFEAECF0
-                                )
+                                MaterialTheme.colorScheme.outlineVariant
                             },
 
                         disabledLabelColor =
-                            Color(
-                                0xFF006494
-                            ),
+                            MaterialTheme.colorScheme.primary,
 
                         disabledTextColor =
-                            Color(
-                                0xFF101828
-                            ),
+                            MaterialTheme.colorScheme.onSurface,
 
                         disabledContainerColor =
-                            Color.White
+                            MaterialTheme.colorScheme.surface
                     )
         )
 
@@ -1178,7 +1175,7 @@ private fun WorkTypeDropdownSelector(
                         max = 280.dp
                     )
                     .background(
-                        Color.White,
+                        MaterialTheme.colorScheme.surface,
                         shape =
                             RoundedCornerShape(
                                 16.dp
@@ -1403,7 +1400,7 @@ private fun GalleryImagePicker(
                         "Remove Image",
 
                     tint =
-                        Color.White,
+                        MaterialTheme.colorScheme.surface,
 
                     modifier =
                         Modifier.size(
@@ -1637,9 +1634,7 @@ private fun CustomStyledTextField(
                     placeholder,
 
                 color =
-                    Color(
-                        0xFF98A2B3
-                    )
+                    MaterialTheme.colorScheme.onSurfaceVariant
             )
         },
 
@@ -1668,40 +1663,28 @@ private fun CustomStyledTextField(
                 .colors(
 
                     focusedContainerColor =
-                        Color.White,
+                        MaterialTheme.colorScheme.surface,
 
                     unfocusedContainerColor =
-                        Color.White,
+                        MaterialTheme.colorScheme.surface,
 
                     focusedBorderColor =
-                        Color(
-                            0xFF006494
-                        ),
+                        MaterialTheme.colorScheme.primary,
 
                     unfocusedBorderColor =
-                        Color(
-                            0xFFEAECF0
-                        ),
+                        MaterialTheme.colorScheme.outlineVariant,
 
                     focusedLabelColor =
-                        Color(
-                            0xFF006494
-                        ),
+                        MaterialTheme.colorScheme.primary,
 
                     unfocusedLabelColor =
-                        Color(
-                            0xFF475467
-                        ),
+                        MaterialTheme.colorScheme.onSurfaceVariant,
 
                     focusedTextColor =
-                        Color(
-                            0xFF101828
-                        ),
+                        MaterialTheme.colorScheme.onSurface,
 
                     unfocusedTextColor =
-                        Color(
-                            0xFF101828
-                        )
+                        MaterialTheme.colorScheme.onSurface
                 )
     )
 }
@@ -1850,7 +1833,7 @@ private fun TechnologyInput(
                         "Add technology",
 
                     tint =
-                        Color.White
+                        MaterialTheme.colorScheme.surface
                 )
             }
         }
@@ -2006,7 +1989,7 @@ private fun SettingRow(
             CardDefaults
                 .cardColors(
                     containerColor =
-                        Color.White
+                        MaterialTheme.colorScheme.surface
                 ),
 
         border =
@@ -2113,7 +2096,7 @@ private fun SettingRow(
                         .colors(
 
                             checkedThumbColor =
-                                Color.White,
+                                MaterialTheme.colorScheme.surface,
 
                             checkedTrackColor =
                                 Color(
@@ -2121,12 +2104,10 @@ private fun SettingRow(
                                 ),
 
                             uncheckedThumbColor =
-                                Color.White,
+                                MaterialTheme.colorScheme.surface,
 
                             uncheckedTrackColor =
-                                Color(
-                                    0xFFEAECF0
-                                )
+                                MaterialTheme.colorScheme.outlineVariant
                         )
             )
         }

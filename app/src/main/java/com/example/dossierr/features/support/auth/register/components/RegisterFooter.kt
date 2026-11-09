@@ -31,7 +31,7 @@ fun RegisterFooter(
 
             Text(
                 text = "Already have an account?",
-                color = Color.Black
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             TextButton(
@@ -39,7 +39,7 @@ fun RegisterFooter(
             ) {
                 Text(
                     text = "Sign In",
-                    color = Color(0xFF1976D2)
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -47,7 +47,7 @@ fun RegisterFooter(
         Text(
             text = "By creating an account you agree to our Terms of Service and Privacy Policy.",
             style = MaterialTheme.typography.bodySmall,
-            color = Color.Black
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }

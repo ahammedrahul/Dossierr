@@ -39,8 +39,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -56,16 +54,6 @@ import java.util.Locale
 // Dark Aqua Theme Colors & Gradients
 // =========================================================
 
-private val DarkAquaPrimary = Color(0xFF0083B0)
-private val DarkAquaSecondary = Color(0xFF00B4DB)
-
-private val DarkAquaGradient = Brush.horizontalGradient(
-    colors = listOf(
-        DarkAquaPrimary,
-        DarkAquaSecondary
-    )
-)
-
 @Composable
 fun ProfileDetailsScreen(
     onBackClick: () -> Unit = {},
@@ -77,7 +65,7 @@ fun ProfileDetailsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.background)
     ) {
         Column(
             modifier = Modifier.fillMaxSize()
@@ -100,7 +88,7 @@ fun ProfileDetailsScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                         contentDescription = "Back",
-                        tint = Color(0xFF0F172A)
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
@@ -110,12 +98,12 @@ fun ProfileDetailsScreen(
                     text = "Profile Details",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF0F172A)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
             HorizontalDivider(
-                color = Color(0xFFF1F5F9),
+                color = MaterialTheme.colorScheme.outlineVariant,
                 thickness = 1.dp
             )
 
@@ -144,7 +132,7 @@ fun ProfileDetailsScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             CircularProgressIndicator(
-                                color = DarkAquaPrimary,
+                                color = MaterialTheme.colorScheme.primary,
                                 strokeWidth = 2.5.dp
                             )
                         }
@@ -203,7 +191,7 @@ fun ProfileDetailsScreen(
                                 text = "Account Information",
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF0F172A)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
 
                             // Detail Card Container
@@ -212,10 +200,10 @@ fun ProfileDetailsScreen(
                                     .fillMaxWidth()
                                     .border(
                                         width = 1.dp,
-                                        color = Color(0xFFE2E8F0),
+                                        color = MaterialTheme.colorScheme.outlineVariant,
                                         shape = RoundedCornerShape(20.dp)
                                     ),
-                                color = Color(0xFFFAFAFA),
+                                color = MaterialTheme.colorScheme.surface,
                                 shape = RoundedCornerShape(20.dp),
                                 tonalElevation = 0.dp
                             ) {
@@ -232,7 +220,7 @@ fun ProfileDetailsScreen(
 
                                     HorizontalDivider(
                                         modifier = Modifier.padding(horizontal = 20.dp),
-                                        color = Color(0xFFF1F5F9),
+                                        color = MaterialTheme.colorScheme.outlineVariant,
                                         thickness = 1.dp
                                     )
 
@@ -244,7 +232,7 @@ fun ProfileDetailsScreen(
 
                                     HorizontalDivider(
                                         modifier = Modifier.padding(horizontal = 20.dp),
-                                        color = Color(0xFFF1F5F9),
+                                        color = MaterialTheme.colorScheme.outlineVariant,
                                         thickness = 1.dp
                                     )
 
@@ -284,13 +272,13 @@ private fun ProfileDetailItem(
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .background(Color(0xFFE0F7FA), CircleShape),
+                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = DarkAquaPrimary,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -305,7 +293,7 @@ private fun ProfileDetailItem(
                 text = label,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
-                color = Color(0xFF64748B)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(2.dp))
@@ -314,7 +302,7 @@ private fun ProfileDetailItem(
                 text = value,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF0F172A)
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }

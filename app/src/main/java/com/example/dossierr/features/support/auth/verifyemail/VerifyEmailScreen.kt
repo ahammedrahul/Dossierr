@@ -1,5 +1,6 @@
 package com.example.dossierr.features.support.auth.verifyemail
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,6 +42,10 @@ fun VerifyEmailScreen(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    LaunchedEffect(Unit) {
+        viewModel.checkVerificationStatus()
+    }
+
     // Navigate only after Supabase confirms verification
     LaunchedEffect(uiState.isVerified) {
         if (uiState.isVerified) {
@@ -51,6 +56,7 @@ fun VerifyEmailScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(

@@ -33,6 +33,20 @@ interface WorkRepository {
         portfolioId: String
     ): Result<List<WorkItem>>
 
+    /** Loads public work in stable newest-first keyset pages. */
+    suspend fun getHomeFeed(
+        cursorCreatedAt: String?,
+        cursorId: String?,
+        pageSize: Int = 10,
+        excludeUserId: String
+    ): Result<List<WorkItem>>
+
+    suspend fun setWorkLike(workItemId: String, isLiked: Boolean): Result<Int>
+    suspend fun setWorkBookmark(workItemId: String, isSaved: Boolean): Result<Unit>
+    suspend fun reportWorkItem(workItemId: String): Result<Unit>
+    suspend fun getWorkItemInteractions(workItemIds: Set<String>): Result<List<com.example.dossierr.domain.model.WorkItemInteraction>>
+    suspend fun getWorkItemComments(workItemId: String): Result<List<com.example.dossierr.domain.model.WorkItemComment>>
+    suspend fun createWorkItemComment(workItemId: String, body: String): Result<com.example.dossierr.domain.model.WorkItemComment>
 
     // =================================================
     // Get Single Work Item

@@ -184,8 +184,7 @@ class CreateEducationViewModel @Inject constructor(
                         state.copy(
                             isSaving = false,
                             errorMessage =
-                                throwable.message
-                                    ?: "Unable to load education."
+                                "Unable to load education."
                         )
                     }
                 }
@@ -412,9 +411,7 @@ class CreateEducationViewModel @Inject constructor(
                         isSaving = false,
                         isCreated = false,
                         errorMessage =
-                            userResult.exceptionOrNull()
-                                ?.message
-                                ?: "Unable to get current user."
+                            "Unable to get current user. Please sign in again."
                     )
                 }
 
@@ -538,8 +535,7 @@ class CreateEducationViewModel @Inject constructor(
                             isSaving = false,
                             isCreated = false,
                             errorMessage =
-                                throwable.message
-                                    ?: "Unable to create education."
+                                "Unable to create education."
                         )
                     }
                 }
@@ -584,9 +580,7 @@ class CreateEducationViewModel @Inject constructor(
                     it.copy(
                         isSaving = false,
                         errorMessage =
-                            userResult.exceptionOrNull()
-                                ?.message
-                                ?: "Unable to get current user."
+                            "Unable to get current user. Please sign in again."
                     )
                 }
 
@@ -712,8 +706,7 @@ class CreateEducationViewModel @Inject constructor(
                             isSaving = false,
                             isCreated = false,
                             errorMessage =
-                                throwable.message
-                                    ?: "Unable to update education."
+                                "Unable to update education."
                         )
                     }
                 }

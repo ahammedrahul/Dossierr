@@ -56,19 +56,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // Dark Aqua Theme Palette
 private val DarkAquaPrimary = Color(0xFF0083B0)
-private val DarkAquaSecondary = Color(0xFF00B4DB)
 
 private val DarkAquaGradient = Brush.horizontalGradient(
     colors = listOf(
         DarkAquaPrimary,
-        DarkAquaSecondary
-    )
-)
-
-private val DisabledGradient = Brush.horizontalGradient(
-    colors = listOf(
-        Color(0xFFCBD5E1),
-        Color(0xFFE2E8F0)
+        DarkAquaPrimary
     )
 )
 
@@ -80,6 +72,9 @@ fun EditPortfolioScreen(
     modifier: Modifier = Modifier,
     viewModel: EditPortfolioViewModel = hiltViewModel()
 ) {
+    val disabledGradient = Brush.horizontalGradient(
+        colors = listOf(Color(0xFFCBD5E1), MaterialTheme.colorScheme.outlineVariant)
+    )
 
     // =================================================
     // UI State
@@ -114,7 +109,7 @@ fun EditPortfolioScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.background)
     ) {
 
         // =================================================
@@ -152,7 +147,7 @@ fun EditPortfolioScreen(
                     Text(
                         text = "Loading portfolio details...",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF64748B),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -209,8 +204,8 @@ fun EditPortfolioScreen(
                         spotColor = Color.Black.copy(alpha = 0.04f)
                     ),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = BorderStroke(1.dp, Color(0xFFF1F5F9))
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Column(
                     modifier = Modifier
@@ -243,12 +238,12 @@ fun EditPortfolioScreen(
                                 text = "Header & Info",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF0F172A)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "Main details visible on your profile cover",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF64748B)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -319,8 +314,8 @@ fun EditPortfolioScreen(
                         spotColor = Color.Black.copy(alpha = 0.04f)
                     ),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = BorderStroke(1.dp, Color(0xFFF1F5F9))
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Column(
                     modifier = Modifier
@@ -352,12 +347,12 @@ fun EditPortfolioScreen(
                                 text = "About You",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF0F172A)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "Summary bio for profile visitors",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF64748B)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -400,7 +395,7 @@ fun EditPortfolioScreen(
                     .fillMaxWidth()
                     .height(54.dp)
                     .clip(RoundedCornerShape(50.dp))
-                    .background(if (isButtonEnabled) DarkAquaGradient else DisabledGradient)
+                    .background(if (isButtonEnabled) DarkAquaGradient else disabledGradient)
                     .then(
                         if (isButtonEnabled) {
                             Modifier.clickable { viewModel.saveChanges() }
@@ -492,7 +487,7 @@ private fun EditPortfolioTopBar(
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                         contentDescription = "Back",
-                        tint = Color(0xFF0F172A)
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
@@ -503,12 +498,12 @@ private fun EditPortfolioTopBar(
                         text = "Edit Portfolio",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "Update your public profile details",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF64748B)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -518,7 +513,7 @@ private fun EditPortfolioTopBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(Color(0xFFF1F5F9))
+                    .background(MaterialTheme.colorScheme.outlineVariant)
             )
         }
     }
@@ -531,12 +526,12 @@ private fun EditPortfolioTopBar(
 @Composable
 private fun outlinedTextFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = DarkAquaPrimary,
-    unfocusedBorderColor = Color(0xFFE2E8F0),
+    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
     focusedLabelColor = DarkAquaPrimary,
-    unfocusedLabelColor = Color(0xFF64748B),
-    focusedTextColor = Color(0xFF0F172A),
-    unfocusedTextColor = Color(0xFF0F172A),
+    unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
     cursorColor = DarkAquaPrimary,
-    focusedContainerColor = Color.White,
-    unfocusedContainerColor = Color(0xFFFAFAFA)
+    focusedContainerColor = MaterialTheme.colorScheme.surface,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
 )

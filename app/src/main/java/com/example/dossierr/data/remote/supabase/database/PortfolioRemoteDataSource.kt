@@ -9,6 +9,9 @@ class PortfolioRemoteDataSource @Inject constructor(
     private val portfolioRemoteService: PortfolioRemoteService
 ) {
 
+    suspend fun recordPortfolioView(targetUserId: String): Int =
+        portfolioRemoteService.recordPortfolioView(targetUserId)
+
     // =================================================
     // Get Portfolio
     // =================================================
@@ -59,6 +62,12 @@ class PortfolioRemoteDataSource @Inject constructor(
                 portfolio = portfolio
             )
     }
+
+    suspend fun clearCoverImage(portfolioId: String): PortfolioDto =
+        portfolioRemoteService.clearCoverImage(portfolioId)
+
+    suspend fun clearProfileImage(portfolioId: String): PortfolioDto =
+        portfolioRemoteService.clearProfileImage(portfolioId)
 
     // =================================================
     // Delete Portfolio

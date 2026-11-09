@@ -1,6 +1,8 @@
 package com.example.dossierr.domain.repository
 
 import com.example.dossierr.domain.model.User
+import com.example.dossierr.domain.model.PublicUserSummary
+import com.example.dossierr.domain.model.IncomingLinkRequest
 import kotlinx.coroutines.flow.Flow
 
 interface UserRepository {
@@ -20,6 +22,28 @@ interface UserRepository {
     suspend fun getUserById(
         userId: String
     ): Result<User?>
+
+    /** Checks username availability without exposing profile data. */
+    suspend fun isUsernameAvailable(username: String): Result<Boolean>
+
+    suspend fun searchPublicUsers(query: String): Result<List<PublicUserSummary>>
+
+    suspend fun getPublicUsersByIds(userIds: Set<String>): Result<List<PublicUserSummary>>
+
+    suspend fun getPortfolioRecommendations(limit: Int = 12): Result<List<PublicUserSummary>>
+
+    suspend fun getPublicUserProfile(userId: String): Result<User?>
+
+    /** Returns true when a new request was created, false when one is already pending. */
+    suspend fun sendLinkRequest(targetUserId: String): Result<Boolean>
+
+    suspend fun getLocallySentLinkRequestIds(): Result<Set<String>>
+
+    suspend fun getIncomingLinkRequests(): Result<List<IncomingLinkRequest>>
+
+    suspend fun respondToLinkRequest(requestId: String, accept: Boolean): Result<Unit>
+
+    suspend fun getLinkedPeopleCount(): Result<Int>
 
     /**
      * Observes the current user's profile.

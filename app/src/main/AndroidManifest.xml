@@ -44,7 +44,7 @@
                 <data
                     android:scheme="dossierr"
                     android:host="auth"
-                    android:path="/callback" />
+                    android:pathPrefix="/" />
             </intent-filter>
 
         </activity>

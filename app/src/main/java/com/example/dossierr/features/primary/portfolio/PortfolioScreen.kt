@@ -2,8 +2,6 @@ package com.example.dossierr.features.primary.portfolio
 
 import android.content.Intent
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,9 +25,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,25 +40,35 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
+import com.example.dossierr.domain.model.Certificate
 import com.example.dossierr.domain.model.Education
 import com.example.dossierr.domain.model.Portfolio
 import com.example.dossierr.domain.model.PortfolioSectionType
 import com.example.dossierr.domain.model.User
 import com.example.dossierr.domain.model.WorkItem
+import com.example.dossierr.app.navigation.LocalAppSnackbarHostState
 import com.example.dossierr.features.primary.portfolio.components.PortfolioHeader
+import com.example.dossierr.features.primary.portfolio.components.PortfolioLinkCard
 import com.example.dossierr.features.primary.portfolio.components.PortfolioHeaderUiState
-import com.example.dossierr.features.primary.portfolio.components.PortfolioScoreCard
+import com.example.dossierr.features.primary.portfolio.sections.certificates.CertificatesSection
 import com.example.dossierr.features.primary.portfolio.sections.education.EducationSection
 import com.example.dossierr.features.primary.portfolio.sections.work.WorkSection
 import com.example.dossierr.features.primary.shared.media.ImageAction
 import com.example.dossierr.features.primary.shared.media.ImageCropType
+import com.example.dossierr.features.shared.media.PortfolioImageViewModel
 import com.example.dossierr.features.primary.shared.media.rememberImageCropper
 import com.example.dossierr.features.primary.shared.media.rememberImagePicker
 
@@ -69,14 +80,20 @@ private val DarkAquaSecondary = Color(0xFF00B4DB)
 private val DarkAquaGradient = Brush.horizontalGradient(
     colors = listOf(
         DarkAquaPrimary,
-        DarkAquaSecondary
+        DarkAquaPrimary
     )
 )
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PortfolioScreen(
     modifier: Modifier = Modifier,
+    targetUserId: String? = null,
+    isPublicView: Boolean = false,
 
     viewModel: PortfolioViewModel =
+        hiltViewModel(),
+
+    imageViewModel: PortfolioImageViewModel =
         hiltViewModel(),
 
     // =================================================
@@ -86,6 +103,10 @@ fun PortfolioScreen(
     onAddWorkClick: (String) -> Unit = {},
 
     onAddEducationClick: (String) -> Unit = {},
+
+    onAddCertificateClick: (String) -> Unit = {},
+
+    onEditCertificateClick: (Certificate) -> Unit = {},
 
     onWorkItemClick: (WorkItem) -> Unit = {},
 
@@ -107,10 +128,7 @@ fun PortfolioScreen(
 // Portfolio Score
 // =================================================
 
-    onPortfolioScoreClick: () -> Unit = {},
-    onEditPortfolioClick: () -> Unit = {},
-
-    onCreatePortfolioClick: () -> Unit = {}
+    onScrollDirectionChange: (Boolean) -> Unit = {}
 ) {
 
     // =================================================
@@ -124,9 +142,8 @@ fun PortfolioScreen(
     // Initial Load
     // =================================================
 
-    LaunchedEffect(Unit) {
-
-        viewModel.loadCurrentUser()
+    LaunchedEffect(targetUserId) {
+        viewModel.loadCurrentUser(targetUserId = targetUserId)
     }
 
 
@@ -142,6 +159,41 @@ fun PortfolioScreen(
     val uiState by viewModel
         .uiState
         .collectAsStateWithLifecycle()
+    val snackbarHostState = LocalAppSnackbarHostState.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(targetUserId, isPublicView, uiState.isLoading, uiState.hasPortfolio, lifecycleOwner) {
+        if (isPublicView && !targetUserId.isNullOrBlank() && !uiState.isLoading && uiState.hasPortfolio) {
+            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                delay(40_000L)
+                viewModel.recordPortfolioVisit(targetUserId)
+            }
+        }
+    }
+
+    LaunchedEffect(uiState.linkRequestMessage) {
+        uiState.linkRequestMessage?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            viewModel.clearLinkRequestMessage()
+        }
+    }
+
+    LaunchedEffect(uiState.errorMessage) {
+        uiState.errorMessage?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            viewModel.clearErrorMessage()
+        }
+    }
+
+    //mdeia
+
+    val imageUiState by imageViewModel
+        .uiState
+        .collectAsStateWithLifecycle()
+
+    var currentPortfolio by remember {
+        mutableStateOf<Portfolio?>(null)
+    }
 
 // =================================================
 // Education Delete Confirmation
@@ -182,21 +234,45 @@ fun PortfolioScreen(
 
                     ImageCropType.COVER -> {
 
-                        viewModel.uploadCoverImage(
-                            croppedUri
-                        )
+//                        currentPortfolio?.let { portfolio ->
+                        uiState.portfolio?.let { portfolio ->
+
+                            imageViewModel.uploadCoverImage(
+                                portfolio = portfolio,
+                                imageUri = croppedUri,
+                                onPortfolioUpdated = { updatedPortfolio ->
+
+                                    viewModel.updatePortfolio(
+                                        updatedPortfolio
+                                    )
+                                }
+                            )
+                        }
+
                     }
 
                     ImageCropType.PROFILE -> {
 
-                        viewModel.uploadProfileImage(
-                            croppedUri
-                        )
+//                        currentPortfolio?.let { portfolio ->
+                        uiState.portfolio?.let { portfolio ->
+
+                            imageViewModel.uploadProfileImage(
+                                portfolio = portfolio,
+                                imageUri = croppedUri,
+                                onPortfolioUpdated = { updatedPortfolio ->
+
+                                    viewModel.updatePortfolio(
+                                        updatedPortfolio
+                                    )
+                                }
+                            )
+                        }
                     }
 
                     null -> {
-                        // No active crop operation.
+                        // No image operation is pending.
                     }
+
                 }
 
                 pendingImageType = null
@@ -236,6 +312,16 @@ fun PortfolioScreen(
     // Screen State
     // =================================================
 
+    PullToRefreshBox(
+        isRefreshing = uiState.isRefreshing,
+        onRefresh = {
+            viewModel.loadCurrentUser(
+                forceRefresh = true,
+                targetUserId = targetUserId
+            )
+        },
+        modifier = Modifier.fillMaxSize()
+    ) {
     when {
 
         // =================================================
@@ -257,12 +343,12 @@ fun PortfolioScreen(
         !uiState.hasPortfolio -> {
 
             PortfolioEmptyContent(
-
-                modifier =
-                    modifier,
-
-                onCreatePortfolioClick =
-                    onCreatePortfolioClick
+                modifier = modifier,
+                message = if (isPublicView) {
+                    "This user hasn't added a portfolio yet."
+                } else {
+                    uiState.errorMessage ?: "Your portfolio couldn't be prepared. Pull down to try again."
+                }
             )
         }
 
@@ -275,153 +361,181 @@ fun PortfolioScreen(
 
             val portfolio =
                 uiState.portfolio
-                    ?: return
+                    ?: return@PullToRefreshBox
+
+//            currentPortfolio = portfolio
 
             val user =
                 uiState.user
-                    ?: return
+                    ?: return@PullToRefreshBox
 
 
-            PortfolioContent(
+            Box(
+                modifier = Modifier.fillMaxSize()
+            ) {
 
-                user =
-                    user,
+                PortfolioContent(
 
-                portfolio =
-                    portfolio,
-                isOwner =
-                    user.id == portfolio.userId,
+                    user =
+                        user,
 
-                visibleSections =
-                    uiState.visibleSections,
+                    portfolio =
+                        portfolio,
+                    isOwner =
+                        !isPublicView && user.id == portfolio.userId,
+                    linkedPeopleCount = uiState.linkedPeopleCount,
+                    requestSent = uiState.linkRequestSent,
+                    isSendingLinkRequest = uiState.isSendingLinkRequest,
+                    onSendLinkRequest = { viewModel.sendPortfolioLinkRequest(portfolio.userId) },
+                    onScrollDirectionChange = onScrollDirectionChange,
+                    imageViewModel =
+                        imageViewModel,
 
-                workItems =
-                    uiState.filteredWorkItems,
-                educationItems = uiState.visibleEducationItems,
+                    onPortfolioUpdated = { updatedPortfolio ->
 
-                portfolioScore =
-                    uiState.portfolioScore,
+                        viewModel.updatePortfolio(
+                            updatedPortfolio
+                        )
+                    },
 
-                modifier =
-                    modifier,
+                    visibleSections =
+                        uiState.visibleSections,
 
+                    workItems =
+                        uiState.filteredWorkItems,
+                    educationItems = uiState.visibleEducationItems,
+                    onAddCertificateClick = onAddCertificateClick,
+                    onEditCertificateClick = onEditCertificateClick,
+                    isPortfolioLiked = uiState.isPortfolioLiked,
 
-                // =========================================
-                // Edit Portfolio
-                // =========================================
-
-                onEditPortfolioClick =
-                    onEditPortfolioClick,
-
-
-                // =========================================
-                // Edit Cover Image
-                // =========================================
-                onEditCoverClick = {
-
-                    pendingImageType =
-                        ImageCropType.COVER
-
-                    imagePicker()
-                },
+                    modifier =
+                        modifier,
 
 
-                // =========================================
-                // Edit Profile Image
-                // =========================================
+                    // =========================================
+                    // Edit Cover Image
+                    // =========================================
+                    onEditCoverClick = {
 
-                onEditProfileClick = {
+                        pendingImageType =
+                            ImageCropType.COVER
 
-                    pendingImageType =
-                        ImageCropType.PROFILE
-
-                    imagePicker()
-                },
-
-
-                // =========================================
-                // Portfolio Score
-                // =========================================
-
-                onPortfolioScoreClick =
-                    onPortfolioScoreClick,
+                        imagePicker()
+                    },
 
 
-                // =========================================
-                // Add Work
-                // =========================================
+                    // =========================================
+                    // Edit Profile Image
+                    // =========================================
 
-                onAddWorkClick =
-                    onAddWorkClick,
+                    onEditProfileClick = {
 
-                //education
-                onAddEducationClick =
-                    onAddEducationClick,
+                        pendingImageType =
+                            ImageCropType.PROFILE
+
+                        imagePicker()
+                    },
 
 
-                // =========================================
+                    // =========================================
+                    // Portfolio Score
+                    // =========================================
+
+                    // =========================================
+                    // Add Work
+                    // =========================================
+
+                    onAddWorkClick = { requestedPortfolioId ->
+                        if (requestedPortfolioId.isBlank()) {
+                            viewModel.ensurePortfolioCreated { createdPortfolio ->
+                                createdPortfolio?.id
+                                    ?.takeIf(String::isNotBlank)
+                                    ?.let(onAddWorkClick)
+                            }
+                        } else {
+                            onAddWorkClick(requestedPortfolioId)
+                        }
+                    },
+
+                    onAddEducationClick = { requestedPortfolioId ->
+                        if (requestedPortfolioId.isBlank()) {
+                            viewModel.ensurePortfolioCreated { createdPortfolio ->
+                                createdPortfolio?.id
+                                    ?.takeIf(String::isNotBlank)
+                                    ?.let(onAddEducationClick)
+                            }
+                        } else {
+                            onAddEducationClick(requestedPortfolioId)
+                        }
+                    },
+
+
+                    // =========================================
 // Education Documents
 // =========================================
 
-                onDocumentClick =
-                    onDocumentClick,
+                    onDocumentClick =
+                        onDocumentClick,
 
 // =========================================
 // Update Education
 // =========================================
 
-                onUpdateEducationClick =
-                    onUpdateEducationClick,
+                    onUpdateEducationClick =
+                        onUpdateEducationClick,
 
 // =========================================
 // Delete Education
 // =========================================
 
-                onDeleteEducationClick = { education ->
+                    onDeleteEducationClick = { education ->
 
-                    viewModel.deleteEducation(
-                        educationId = education.id
-                    )
-                },
-
-
-                // =========================================
-                // Work Item
-                // =========================================
-
-                onWorkItemClick =
-                    onWorkItemClick,
+                        viewModel.deleteEducation(
+                            educationId = education.id
+                        )
+                    },
 
 
-                // =========================================
-                // Like
-                // =========================================
+                    // =========================================
+                    // Work Item
+                    // =========================================
 
-                onLikeClick = {
-                    // Connected later
-                },
+                    onWorkItemClick =
+                        onWorkItemClick,
 
 
-                // =========================================
-                // Repository
-                // =========================================
+                    // =========================================
+                    // Like
+                    // =========================================
 
-                onRepositoryClick = { workItem ->
+                    onPortfolioLikeClick = {
+                        viewModel.togglePortfolioLike()
+                    },
 
-                    openExternalUrl(
-                        url = workItem.workLink,
-                        onOpen = { uri ->
+                    onLikeClick = { workItem ->
+                        viewModel.toggleWorkLike(workItem.id)
+                    },
 
-                            context.startActivity(
-                                Intent(
-                                    Intent.ACTION_VIEW,
-                                    uri
+
+                    // =========================================
+                    // Repository
+                    // =========================================
+
+                    onRepositoryClick = { workItem ->
+
+                        openExternalUrl(
+                            url = workItem.workLink,
+                            onOpen = { uri ->
+
+                                context.startActivity(
+                                    Intent(
+                                        Intent.ACTION_VIEW,
+                                        uri
+                                    )
                                 )
-                            )
-                        }
-                    )
-                },
-
+                            }
+                        )
+                    },
 
 
                     // =================================================
@@ -449,26 +563,60 @@ fun PortfolioScreen(
                     // Update Work / Project
                     // =================================================
 
-                onUpdateWorkClick = { workItem ->
+                    onUpdateWorkClick = { workItem ->
 
-                    onUpdateWorkClick(
-                        workItem
-                    )
-                },
+                        onUpdateWorkClick(
+                            workItem
+                        )
+                    },
 
                     // =================================================
                     // Delete Work / Project
                     // =================================================
 
-                onDeleteWorkClick = { workItem ->
+                    onDeleteWorkClick = { workItem ->
 
-                    viewModel.deleteWork(
-                        workItemId = workItem.id
-                    )
+                        viewModel.deleteWork(
+                            workItemId = workItem.id
+                        )
+                    }
+                )
+
+                if (imageUiState.isSaving) {
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Color.Black.copy(alpha = 0.35f)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+
+                            CircularProgressIndicator(
+                                color = DarkAquaSecondary
+                            )
+
+                            Spacer(
+                                modifier = Modifier.height(12.dp)
+                            )
+
+                            Text(
+                                text = "Updating image...",
+                                color = Color.White,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
                 }
-            )
+            }
 
         }
+    }
     }
 }
 
@@ -484,6 +632,12 @@ private fun PortfolioContent(
 
     portfolio: Portfolio,
     isOwner: Boolean,
+    linkedPeopleCount: Int,
+    requestSent: Boolean,
+    isSendingLinkRequest: Boolean,
+    onSendLinkRequest: () -> Unit,
+    onScrollDirectionChange: (Boolean) -> Unit,
+    imageViewModel: PortfolioImageViewModel,
 
     visibleSections:
     List<PortfolioSectionType>,
@@ -492,19 +646,16 @@ private fun PortfolioContent(
     List<WorkItem>,
     educationItems: List<Education>,
 
-    portfolioScore: Int,
-
-    onEditPortfolioClick: () -> Unit,
-
     onEditCoverClick: () -> Unit,
 
     onEditProfileClick: () -> Unit,
-
-    onPortfolioScoreClick: () -> Unit,
+    onPortfolioUpdated: (Portfolio) -> Unit,
 
     onAddWorkClick: (String) -> Unit,
 
     onAddEducationClick: (String) -> Unit,
+    onAddCertificateClick: (String) -> Unit,
+    onEditCertificateClick: (Certificate) -> Unit,
 
 // =================================================
 // Education
@@ -531,6 +682,8 @@ private fun PortfolioContent(
     onDeleteWorkClick:
         (WorkItem) -> Unit,
 
+    onPortfolioLikeClick: () -> Unit = {},
+
     onLikeClick:
         (WorkItem) -> Unit,
 
@@ -539,6 +692,8 @@ private fun PortfolioContent(
 
     onExternalLinkClick:
         (WorkItem) -> Unit,
+
+    isPortfolioLiked: Boolean = false,
 
     modifier: Modifier = Modifier
 ) {
@@ -596,6 +751,9 @@ private fun PortfolioContent(
             totalLikes =
                 portfolio.totalLikes,
 
+            isLiked =
+                isPortfolioLiked,
+
 
             // =================================================
             // Portfolio Images
@@ -613,7 +771,7 @@ private fun PortfolioContent(
             // =================================================
 
             isOwner =
-                user.id == portfolio.userId
+                isOwner
         )
 
 
@@ -621,11 +779,56 @@ private fun PortfolioContent(
     // Portfolio UI
     // =================================================
 
+    val listState = rememberLazyListState()
+    LaunchedEffect(listState) {
+        var previousPosition: Int? = null
+        var previousDirection: Boolean? = null
+        snapshotFlow {
+            listState.isScrollInProgress to
+                (listState.firstVisibleItemIndex * 100_000 + listState.firstVisibleItemScrollOffset)
+        }.collect { (isUserScrolling, position) ->
+            if (!isUserScrolling) {
+                previousPosition = position
+                return@collect
+            }
+            val previous = previousPosition
+            if (previous != null && position != previous) {
+                val isScrollingUp = position < previous
+                if (previousDirection != isScrollingUp) {
+                    onScrollDirectionChange(isScrollingUp)
+                    previousDirection = isScrollingUp
+                }
+            }
+            previousPosition = position
+        }
+    }
+
+    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val screenBackgroundBrush = if (isDarkTheme) {
+        Brush.verticalGradient(
+            listOf(
+                MaterialTheme.colorScheme.background,
+                MaterialTheme.colorScheme.background
+            )
+        )
+    } else {
+        Brush.verticalGradient(
+            listOf(
+                Color(0xFFE0F4FA),
+                Color(0xFFF0F9FB),
+                Color(0xFFF7FCFE),
+                Color(0xFFFFFFFF)
+            )
+        )
+    }
+
     LazyColumn(
-
+        state = listState,
         modifier =
-            modifier.fillMaxSize(),
-
+            modifier
+                .fillMaxSize()
+                .background(screenBackgroundBrush),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 0.dp, bottom = 128.dp),
         verticalArrangement =
             Arrangement.spacedBy(16.dp)
     ) {
@@ -634,9 +837,7 @@ private fun PortfolioContent(
         // Portfolio Header
         // =================================================
 
-        item(
-            key = "portfolio_header"
-        ) {
+        item {
 
             PortfolioHeader(
 
@@ -644,8 +845,8 @@ private fun PortfolioContent(
                     headerUiState,
 
                 // -----------------------------------------
-// Cover Image
-// -----------------------------------------
+                // Cover Image
+                // -----------------------------------------
 
                 onCoverAction = { action ->
 
@@ -656,14 +857,23 @@ private fun PortfolioContent(
                         }
 
                         ImageAction.REMOVE -> {
-                            // Remove functionality will be added later.
+
+                            imageViewModel.removeCoverImage(
+                                portfolio = portfolio,
+                                onPortfolioUpdated = { updatedPortfolio ->
+
+                                    onPortfolioUpdated(
+                                        updatedPortfolio
+                                    )
+                                }
+                            )
                         }
                     }
                 },
 
-// -----------------------------------------
-// Profile Image
-// -----------------------------------------
+                // -----------------------------------------
+                // Profile Image
+                // -----------------------------------------
 
                 onProfileAction = { action ->
 
@@ -674,281 +884,130 @@ private fun PortfolioContent(
                         }
 
                         ImageAction.REMOVE -> {
-                            // Remove functionality will be added later.
+
+                            imageViewModel.removeProfileImage(
+                                portfolio = portfolio,
+                                onPortfolioUpdated = { updatedPortfolio ->
+
+                                    onPortfolioUpdated(
+                                        updatedPortfolio
+                                    )
+                                }
+                            )
                         }
                     }
                 },
 
-// -----------------------------------------
-// Portfolio Level
-// -----------------------------------------
-
-                onPortfolioLevelClick =
-                    onPortfolioScoreClick)
+                onLikeClick = onPortfolioLikeClick
+            )
         }
 
+        // =================================================
+        // Linked People Card
+        // =================================================
+
+        item {
+            PortfolioLinkCard(
+                isOwner = isOwner,
+                linkedPeopleCount = linkedPeopleCount,
+                requestSent = requestSent,
+                isSendingRequest = isSendingLinkRequest,
+                onSendRequest = onSendLinkRequest,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+        }
 
         // =================================================
-        // Portfolio Strength
+        // Education Section (Always Present)
         // =================================================
 
-        item(
-            key = "portfolio_score"
+        if (isOwner || educationItems.isNotEmpty()) item(
+            key = "education_section"
         ) {
-
             Box(
-                modifier =
-                    Modifier.padding(
-                        horizontal = 16.dp
-                    )
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
             ) {
-
-                PortfolioScoreCard(
-
-                    score =
-                        portfolioScore,
-
-                    onClick =
-                        onPortfolioScoreClick
+                EducationSection(
+                    educationItems = educationItems,
+                    isOwner = isOwner,
+                    onAddEducationClick = {
+                        onAddEducationClick(portfolio.id)
+                    },
+                    onEducationClick = { },
+                    onDocumentClick = onDocumentClick,
+                    onUpdateEducationClick = onUpdateEducationClick,
+                    onDeleteEducationClick = onDeleteEducationClick
                 )
             }
         }
 
+        // =================================================
+        // Projects Section (Always Present)
+        // =================================================
+
+        if (isOwner || workItems.isNotEmpty()) item(
+            key = "projects_section"
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+            ) {
+                WorkSection(
+                    title = "Projects",
+                    workItems = workItems,
+                    isOwner = isOwner,
+                    profession = portfolio.profession,
+                    onAddWorkClick = {
+                        onAddWorkClick(portfolio.id)
+                    },
+                    onWorkItemClick = onWorkItemClick,
+                    onLikeClick = onLikeClick,
+                    onRepositoryClick = onRepositoryClick,
+                    onExternalLinkClick = onExternalLinkClick,
+                    onUpdateWorkClick = onUpdateWorkClick,
+                    onDeleteWorkClick = onDeleteWorkClick
+                )
+            }
+        }
+
+        if (isOwner) item(key = "certificates_section") {
+            CertificatesSection(
+                userId = portfolio.userId,
+                isOwner = true,
+                onAddCertificateClick = onAddCertificateClick,
+                onEditCertificateClick = onEditCertificateClick,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+        }
 
         // =================================================
-        // Dynamic Portfolio Sections
+        // Other Configured Portfolio Sections
         // =================================================
 
-        visibleSections.forEach { sectionType ->
+        val otherSections = visibleSections.filter {
+            it != PortfolioSectionType.WORK &&
+            it != PortfolioSectionType.PROJECTS &&
+            it != PortfolioSectionType.EDUCATION &&
+            it != PortfolioSectionType.ABOUT
+        }
 
+        otherSections.forEach { sectionType ->
             when (sectionType) {
-
-                // =========================================
-                // Work
-                // =========================================
-
-                PortfolioSectionType.WORK -> {
-
-                    item(
-                        key = "work"
-                    ) {
-
-                        Box(
-                            modifier =
-                                Modifier.padding(
-                                    horizontal = 16.dp
-                                )
-                        ) {
-                            WorkSection(
-
-                                title =
-                                    sectionType.displayName,
-
-                                workItems =
-                                    workItems,
-                                isOwner =
-                                    isOwner,
-
-                                onAddWorkClick = {
-
-                                    onAddWorkClick(
-                                        portfolio.id
-                                    )
-                                },
-
-                                onWorkItemClick =
-                                    onWorkItemClick,
-
-                                onLikeClick =
-                                    onLikeClick,
-
-                                onRepositoryClick =
-                                    onRepositoryClick,
-                                onUpdateWorkClick =
-                                    onUpdateWorkClick,
-
-                                onDeleteWorkClick =
-                                    onDeleteWorkClick,
-
-                                onExternalLinkClick =
-                                    onExternalLinkClick
-
-                            )
-                        }
-                    }
-                }
-
-
-                // =========================================
-                // Projects
-                // =========================================
-
-                PortfolioSectionType.PROJECTS -> {
-                    item(
-                        key = "projects"
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp, vertical = 8.dp)
-                        ) {
-                            WorkSection(
-                                title = sectionType.displayName,
-                                workItems = workItems,
-                                isOwner =
-                                    isOwner,
-
-                                onAddWorkClick = {
-                                    onAddWorkClick(
-                                        portfolio.id
-                                    )
-                                },
-
-                                onWorkItemClick = onWorkItemClick,
-                                onLikeClick = onLikeClick,
-                                onRepositoryClick = onRepositoryClick,
-
-                                onExternalLinkClick = onExternalLinkClick,
-
-// =================================================
-// Update Work
-// =================================================
-
-                                onUpdateWorkClick = { workItem ->
-
-                                    onUpdateWorkClick(
-                                        workItem
-                                    )
-                                },
-
-
-
-// =================================================
-// Delete Work
-// =================================================
-
-                                onDeleteWorkClick = { workItem ->
-
-                                    onDeleteWorkClick(
-                                        workItem
-                                    )
-                                }
-
-
-
-
-                            )
-                        }
-                    }
-                }
-
-
-                // =========================================
-                // About
-                // =========================================
-
-                PortfolioSectionType.ABOUT -> {
-                    // Connected later
-                }
-
-
-                // =========================================
-                // Skills
-                // =========================================
-
                 PortfolioSectionType.SKILLS -> {
                     // Connected later
                 }
-
-
-                // =========================================
-                // Experience
-                // =========================================
-
                 PortfolioSectionType.EXPERIENCE -> {
                     // Connected later
                 }
-
-
-                // =========================================
-                // Education
-                // =========================================
-                PortfolioSectionType.EDUCATION -> {
-
-                    item(
-                        key = "education"
-                    ) {
-
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp)
-                        ) {
-
-                            EducationSection(
-                                educationItems = educationItems,
-
-                                onAddEducationClick = {
-
-                                    onAddEducationClick(
-                                        portfolio.id
-                                    )
-                                },
-
-                                onEducationClick = { education ->
-
-                                    // Keep empty for now
-                                },
-
-                                onDocumentClick = { documentId ->
-
-                                    onDocumentClick(
-                                        documentId
-                                    )
-                                },
-
-                                onUpdateEducationClick = { education ->
-
-                                    onUpdateEducationClick(
-                                        education
-                                    )
-                                },
-
-                                onDeleteEducationClick = { education ->
-
-                                    onDeleteEducationClick(
-                                        education
-                                    )
-                                }
-                            )
-                        }
-                    }
-                }
-
-
-
-                // =========================================
-                // Certifications
-                // =========================================
-
                 PortfolioSectionType.CERTIFICATIONS -> {
                     // Connected later
                 }
-
-
-                // =========================================
-                // Achievements
-                // =========================================
-
                 PortfolioSectionType.ACHIEVEMENTS -> {
                     // Connected later
                 }
-
-
-                // =========================================
-                // Future Sections
-                // =========================================
-
                 else -> {
                     // Connected later
                 }
@@ -964,13 +1023,13 @@ private fun PortfolioContent(
 
 @Composable
 fun PortfolioEmptyContent(
-    onCreatePortfolioClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    message: String
 ) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.background)
             .padding(28.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -991,17 +1050,17 @@ fun PortfolioEmptyContent(
             // 2. Title & Description Body
             // =========================================================
             Text(
-                text = "Create your portfolio",
+                text = "No portfolio yet",
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF0F172A),
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "Build your professional portfolio based on your needs and showcase your work, skills, experience, and achievements.",
+                text = message,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Normal,
                 color = Color(0xFF64748B),
@@ -1010,85 +1069,7 @@ fun PortfolioEmptyContent(
                 modifier = Modifier.padding(horizontal = 12.dp)
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
 
-            // =========================================================
-            // 3. Decorative Sparkle Divider
-            // =========================================================
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier.padding(vertical = 8.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(40.dp)
-                        .height(1.dp)
-                        .background(Color(0xFFE2E8F0))
-                )
-
-                Text(
-                    text = "✦",
-                    fontSize = 12.sp,
-                    color = DarkAquaSecondary,
-                    modifier = Modifier.padding(horizontal = 10.dp)
-                )
-
-                Box(
-                    modifier = Modifier
-                        .width(40.dp)
-                        .height(1.dp)
-                        .background(Color(0xFFE2E8F0))
-                )
-            }
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            // =========================================================
-            // 4. Gradient Action CTA Button
-            // =========================================================
-            Box(
-                modifier = Modifier
-                    .shadow(
-                        elevation = 12.dp,
-                        shape = RoundedCornerShape(50.dp),
-                        ambientColor = DarkAquaPrimary.copy(alpha = 0.4f),
-                        spotColor = DarkAquaSecondary.copy(alpha = 0.5f)
-                    )
-                    .clip(RoundedCornerShape(50.dp))
-                    .background(DarkAquaGradient)
-                    .clickable { onCreatePortfolioClick() }
-                    .padding(horizontal = 28.dp, vertical = 14.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Create Portfolio Icon",
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
-
-                    // Vertical Divider Line inside Pill
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 14.dp)
-                            .width(1.dp)
-                            .height(16.dp)
-                            .background(Color.White.copy(alpha = 0.35f))
-                    )
-
-                    Text(
-                        text = "Create Portfolio",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White
-                    )
-                }
-            }
         }
     }
 }

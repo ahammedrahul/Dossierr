@@ -226,6 +226,9 @@ data class WorkItem(
      */
     val totalLikes: Int = 0,
 
+    /** Number of comments attached to this work item. */
+    val totalComments: Int = 0,
+
 
     // =================================================
     // Timestamps

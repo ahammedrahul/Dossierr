@@ -2,6 +2,7 @@ package com.example.dossierr.data.remote.supabase.auth
 
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.user.UserInfo
 import kotlinx.serialization.json.buildJsonObject
@@ -44,6 +45,10 @@ class SupabaseAuthDataSource @Inject constructor(
                 )
             }
         }
+    }
+
+    suspend fun signInWithGoogle() {
+        supabaseClient.auth.signInWith(Google)
     }
 
     // =================================================

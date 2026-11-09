@@ -1,8 +1,17 @@
 package com.example.dossierr.data.remote.supabase.database
 
 import com.example.dossierr.data.remote.dto.UserDto
+import com.example.dossierr.data.remote.dto.PublicUserDto
+import com.example.dossierr.data.remote.dto.PublicProfileDto
+import com.example.dossierr.data.remote.dto.IncomingLinkRequestDto
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.put
+import java.util.Locale
 import javax.inject.Inject
 
 class UserRemoteDataSource @Inject constructor(
@@ -30,6 +39,82 @@ class UserRemoteDataSource @Inject constructor(
             }
             .decodeSingleOrNull<UserDto>()
     }
+
+    /**
+     * Calls a narrowly scoped database function that returns only whether
+     * this normalized username is available to the signed-in user.
+     */
+    suspend fun isUsernameAvailable(username: String): Boolean {
+        val response = supabaseClient.postgrest.rpc(
+            function = "is_username_available",
+            parameters = buildJsonObject {
+                put("requested_username", username.lowercase(Locale.ROOT))
+            }
+        )
+        return response.decodeAs<Boolean>()
+    }
+
+    suspend fun getPublicUsersByIds(userIds: Set<String>): List<PublicUserDto> {
+        if (userIds.isEmpty()) return emptyList()
+        return supabaseClient.postgrest.rpc(
+            function = "get_public_users_by_ids",
+            parameters = buildJsonObject {
+                put("target_user_ids", buildJsonArray { userIds.forEach { add(JsonPrimitive(it)) } })
+            }
+        ).decodeList()
+    }
+
+    suspend fun getPortfolioRecommendations(limit: Int): List<PublicUserDto> =
+        supabaseClient.postgrest.rpc(
+            function = "get_portfolio_recommendations",
+            parameters = buildJsonObject { put("result_limit", limit) }
+        ).decodeList()
+
+    suspend fun searchPublicUsers(query: String): List<PublicUserDto> {
+        val response = supabaseClient.postgrest.rpc(
+            function = "search_public_users",
+            parameters = buildJsonObject {
+                put("search_term", query.trim())
+            }
+        )
+        return response.decodeList()
+    }
+
+    suspend fun getPublicUserProfile(userId: String): PublicProfileDto? {
+        val response = supabaseClient.postgrest.rpc(
+            function = "get_public_user_profile",
+            parameters = buildJsonObject {
+                put("target_user_id", userId)
+            }
+        )
+        return response.decodeSingleOrNull()
+    }
+
+    suspend fun sendLinkRequest(targetUserId: String): Boolean {
+        val response = supabaseClient.postgrest.rpc(
+            function = "send_profile_link_request",
+            parameters = buildJsonObject {
+                put("target_user_id", targetUserId)
+            }
+        )
+        return response.decodeAs<Boolean>()
+    }
+
+    suspend fun getIncomingLinkRequests(): List<IncomingLinkRequestDto> =
+        supabaseClient.postgrest.rpc("get_incoming_profile_link_requests").decodeList()
+
+    suspend fun respondToLinkRequest(requestId: String, accept: Boolean) {
+        supabaseClient.postgrest.rpc(
+            function = "respond_to_profile_link_request",
+            parameters = buildJsonObject {
+                put("request_id", requestId)
+                put("accept_request", accept)
+            }
+        )
+    }
+
+    suspend fun getLinkedPeopleCount(): Int =
+        supabaseClient.postgrest.rpc("get_linked_people_count").decodeAs<Int>()
 
     // =================================================
     // Create User Profile

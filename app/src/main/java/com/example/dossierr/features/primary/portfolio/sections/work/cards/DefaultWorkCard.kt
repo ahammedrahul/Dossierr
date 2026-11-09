@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Work
+import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -59,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.dossierr.domain.model.WorkItem
 import com.example.dossierr.features.primary.portfolio.sections.work.components.WorkItemMenu
+import androidx.core.net.toUri
 
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -85,36 +87,36 @@ fun DefaultWorkCard(
      *
      * Visitor:
      *      -> Update/Delete menu hidden
-     */
-    isOwner: Boolean,
-
-
-    // =================================================
-    // Card Click
-    // =================================================
-
-    onClick: () -> Unit,
-
-
-    // =================================================
-    // Like
-    // =================================================
-
-    onLikeClick: () -> Unit,
-
-
-    // =================================================
-    // Update
-    // =================================================
-
-    onUpdateClick: () -> Unit = {},
-
-
     // =================================================
     // Delete
     // =================================================
+    */
+isOwner: Boolean,
 
-    onDeleteClick: () -> Unit = {},
+
+// =================================================
+// Card Click
+// =================================================
+
+onClick: () -> Unit,
+
+
+// =================================================
+// Like
+// =================================================
+
+onLikeClick: () -> Unit,
+
+
+// =================================================
+// Update
+// =================================================
+
+onUpdateClick: () -> Unit = {},
+
+
+
+onDeleteClick: () -> Unit = {},
 
 
     // =================================================
@@ -232,9 +234,7 @@ fun DefaultWorkCard(
 
                 val intent = Intent(
                     Intent.ACTION_VIEW,
-                    Uri.parse(
-                        formattedUrl
-                    )
+                    formattedUrl.toUri()
                 )
 
                 context.startActivity(
@@ -263,14 +263,14 @@ fun DefaultWorkCard(
     // Main Card
     // =========================================================================
 
-    OutlinedCard(
+    Card(
 
         modifier =
             modifier
                 .fillMaxWidth()
                 .clip(
                     RoundedCornerShape(
-                        24.dp
+                        20.dp
                     )
                 )
                 .clickable(
@@ -279,20 +279,18 @@ fun DefaultWorkCard(
 
         shape =
             RoundedCornerShape(
-                24.dp
+                20.dp
             ),
 
         colors =
-            CardDefaults.outlinedCardColors(
-
+            CardDefaults.cardColors(
                 containerColor =
-                    Color.White
+                    MaterialTheme.colorScheme.surfaceVariant
             ),
 
-        border =
-            BorderStroke(
-                1.dp,
-                Color(0xFFEAECF0)
+        elevation =
+            CardDefaults.cardElevation(
+                defaultElevation = 0.dp
             )
 
     ) {
@@ -315,7 +313,7 @@ fun DefaultWorkCard(
                         .fillMaxWidth()
                         .height(180.dp)
                         .background(
-                            Color(0xFFF2F4F7)
+                            MaterialTheme.colorScheme.surface
                         )
 
             ) {
@@ -372,7 +370,7 @@ fun DefaultWorkCard(
                                 null,
 
                             tint =
-                                Color(0xFF98A2B3),
+                                MaterialTheme.colorScheme.onSurfaceVariant,
 
                             modifier =
                                 Modifier.size(
@@ -401,7 +399,7 @@ fun DefaultWorkCard(
                                 )
                             )
                             .background(
-                                Color(0xFF0096C7)
+                                MaterialTheme.colorScheme.primary
                             )
                             .padding(
                                 horizontal = 14.dp,
@@ -426,7 +424,7 @@ fun DefaultWorkCard(
                             FontWeight.Bold,
 
                         color =
-                            Color.White
+                            MaterialTheme.colorScheme.onPrimary
                     )
                 }
             }
@@ -485,7 +483,7 @@ fun DefaultWorkCard(
                             FontWeight.Bold,
 
                         color =
-                            Color(0xFF101828),
+                            MaterialTheme.colorScheme.onSurface,
 
                         maxLines = 1,
 
@@ -531,7 +529,7 @@ fun DefaultWorkCard(
                                     "Links",
 
                                 tint =
-                                    Color(0xFF667085)
+                                    MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
@@ -555,7 +553,7 @@ fun DefaultWorkCard(
                             modifier =
                                 Modifier
                                     .background(
-                                        Color.White
+                                        MaterialTheme.colorScheme.surface
                                     )
                                     .width(
                                         220.dp
@@ -598,7 +596,7 @@ fun DefaultWorkCard(
                                                 FontWeight.SemiBold,
 
                                             color =
-                                                Color(0xFF101828)
+                                                MaterialTheme.colorScheme.onSurface
                                         )
                                     },
 
@@ -613,7 +611,7 @@ fun DefaultWorkCard(
                                                 "GitHub",
 
                                             tint =
-                                                Color(0xFF101828),
+                                                MaterialTheme.colorScheme.onSurface,
 
                                             modifier =
                                                 Modifier.size(
@@ -669,7 +667,7 @@ fun DefaultWorkCard(
                                                     FontWeight.SemiBold,
 
                                                 color =
-                                                    Color(0xFF101828)
+                                                    MaterialTheme.colorScheme.onSurface
                                             )
 
 
@@ -725,7 +723,7 @@ fun DefaultWorkCard(
                                                 "Live",
 
                                             tint =
-                                                Color(0xFF007C8A),
+                                                MaterialTheme.colorScheme.primary,
 
                                             modifier =
                                                 Modifier.size(
@@ -768,7 +766,7 @@ fun DefaultWorkCard(
                                                 FontWeight.SemiBold,
 
                                             color =
-                                                Color(0xFF101828)
+                                                MaterialTheme.colorScheme.onSurface
                                         )
                                     },
 
@@ -783,7 +781,7 @@ fun DefaultWorkCard(
                                                 "Other",
 
                                             tint =
-                                                Color(0xFF007C8A),
+                                                MaterialTheme.colorScheme.primary,
 
                                             modifier =
                                                 Modifier.size(
@@ -892,7 +890,7 @@ fun DefaultWorkCard(
                                     .bodyMedium,
 
                             color =
-                                Color(0xFF475467),
+                                MaterialTheme.colorScheme.onSurfaceVariant,
 
                             maxLines = 2,
 
@@ -1133,15 +1131,11 @@ fun DefaultWorkCard(
                             isLikedState
                         ) {
 
-                            Color(
-                                0xFFFEE4E2
-                            )
+                            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
 
                         } else {
 
-                            Color(
-                                0xFFF8F9FA
-                            )
+                            Color.Transparent
                         }
 
 
@@ -1151,15 +1145,11 @@ fun DefaultWorkCard(
                             isLikedState
                         ) {
 
-                            Color(
-                                0xFFD92D20
-                            )
+                            MaterialTheme.colorScheme.error
 
                         } else {
 
-                            Color(
-                                0xFF344054
-                            )
+                            MaterialTheme.colorScheme.onSurfaceVariant
                         }
 
 
@@ -1217,40 +1207,9 @@ fun DefaultWorkCard(
                                 .background(
                                     animatedBgColor
                                 )
-                                .clickable {
-
-                                    // -------------------------------------------------
-                                    // Toggle local state instantly
-                                    // -------------------------------------------------
-
-                                    isLikedState =
-                                        !isLikedState
-
-
-                                    if (
-                                        isLikedState
-                                    ) {
-
-                                        likesCountState +=
-                                            1
-
-                                    } else {
-
-                                        likesCountState =
-                                            (
-                                                    likesCountState -
-                                                            1
-                                                    )
-                                                .coerceAtLeast(
-                                                    0
-                                                )
-                                    }
-
-
-                                    // -------------------------------------------------
-                                    // Dispatch parent action
-                                    // -------------------------------------------------
-
+                                .clickable(enabled = !isOwner && !isLikedState) {
+                                    isLikedState = true
+                                    likesCountState += 1
                                     onLikeClick()
                                 }
                                 .padding(

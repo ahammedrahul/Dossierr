@@ -41,7 +41,8 @@ fun LoginForm(
             value = email,
             onValueChange = onEmailChange,
             label = "Email",
-            error = emailError
+            error = emailError,
+            enabled = !loading
         )
 
         AuthTextField(
@@ -49,6 +50,7 @@ fun LoginForm(
             onValueChange = onPasswordChange,
             label = "Password",
             error = passwordError,
+            enabled = !loading,
             visualTransformation = if (passwordVisible) {
                 VisualTransformation.None
             } else {

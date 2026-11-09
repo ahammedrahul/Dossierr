@@ -65,18 +65,14 @@ fun SkillsStepScreen(
     val focusManager = LocalFocusManager.current
 
     // Premium Color Palette
-    val pureWhite = Color(0xFFFFFFFF)
-    val darkText = Color(0xFF101828)
-    val mutedText = Color(0xFF667085)
-    val lightBorder = Color(0xFFEAECF0)
-    val primaryAqua = Color(0xFF006494)
+    val pureWhite = MaterialTheme.colorScheme.background
+    val darkText = MaterialTheme.colorScheme.onBackground
+    val mutedText = MaterialTheme.colorScheme.onSurfaceVariant
+    val lightBorder = MaterialTheme.colorScheme.outline
+    val primaryAqua = MaterialTheme.colorScheme.primary
 
     val darkAquaGradient = Brush.horizontalGradient(
-        colors = listOf(
-            Color(0xFF003554),
-            Color(0xFF006494),
-            Color(0xFF00A8E8)
-        )
+        colors = listOf(primaryAqua, primaryAqua)
     )
 
     val suggestedSkills = listOf(
@@ -257,7 +253,7 @@ fun SkillsStepScreen(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier
                             .clip(RoundedCornerShape(20.dp))
-                            .background(Color(0xFFF8F9FA))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
                             .border(1.dp, lightBorder, RoundedCornerShape(20.dp))
                             .clickable { addCurrentSkill(suggestion) }
                             .padding(horizontal = 12.dp, vertical = 6.dp)
@@ -296,7 +292,7 @@ fun SkillsStepScreen(
                 modifier = Modifier
                     .size(50.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFFF8F9FA))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
                     .border(1.dp, lightBorder, RoundedCornerShape(14.dp))
             ) {
                 Icon(

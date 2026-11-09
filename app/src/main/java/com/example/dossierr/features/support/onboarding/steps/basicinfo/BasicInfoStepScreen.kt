@@ -38,13 +38,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.dossierr.domain.model.Category
 import com.example.dossierr.domain.model.Profession
+import com.example.dossierr.features.support.onboarding.UsernameAvailability
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -54,6 +54,8 @@ fun BasicInfoStepScreen(
     // =================================================
     // Basic Information
     // =================================================
+
+    username: String,
 
     headline: String,
 
@@ -77,6 +79,10 @@ fun BasicInfoStepScreen(
     // Validation Errors
     // =================================================
 
+    usernameError: String?,
+
+    usernameAvailability: UsernameAvailability,
+
     headlineError: String?,
 
     categoryError: String?,
@@ -87,6 +93,8 @@ fun BasicInfoStepScreen(
     // =================================================
     // Value Change Callbacks
     // =================================================
+
+    onUsernameChange: (String) -> Unit,
 
     onHeadlineChange: (String) -> Unit,
 
@@ -135,39 +143,20 @@ fun BasicInfoStepScreen(
     // Color Tokens
     // =================================================
 
-    val pureWhite =
-        Color(0xFFFFFFFF)
-
-    val darkText =
-        Color(0xFF101828)
-
-    val mutedText =
-        Color(0xFF667085)
-
-    val lightBorder =
-        Color(0xFFEAECF0)
+    val pureWhite = MaterialTheme.colorScheme.surface
+    val darkText = MaterialTheme.colorScheme.onSurface
+    val mutedText = MaterialTheme.colorScheme.onSurfaceVariant
+    val lightBorder = MaterialTheme.colorScheme.outline
 
     val primaryAqua =
-        Color(0xFF006494)
+        MaterialTheme.colorScheme.primary
 
 
     // =================================================
     // Gradient
     // =================================================
 
-    val darkAquaGradient =
-        Brush.horizontalGradient(
-
-            colors =
-                listOf(
-
-                    Color(0xFF003554),
-
-                    Color(0xFF006494),
-
-                    Color(0xFF00A8E8)
-                )
-        )
+    val aquaButtonColor = primaryAqua
 
 
     // =================================================
@@ -254,6 +243,44 @@ fun BasicInfoStepScreen(
 
 
         // =================================================
+        // Username
+        // =================================================
+
+        CustomStyledTextField(
+            value = username,
+            onValueChange = onUsernameChange,
+            label = "Username",
+            placeholder = "Choose a username (3–20 characters)",
+            singleLine = true,
+            isError = usernameError != null
+        )
+
+        val usernameStatusMessage = when (usernameAvailability) {
+            UsernameAvailability.CHECKING -> "Checking username availability..."
+            UsernameAvailability.AVAILABLE -> "Username available."
+            UsernameAvailability.INVALID,
+            UsernameAvailability.TAKEN,
+            UsernameAvailability.NETWORK_ERROR -> usernameError
+            UsernameAvailability.IDLE -> null
+        }
+        usernameStatusMessage?.let { message ->
+            val hasError = usernameAvailability in setOf(
+                UsernameAvailability.INVALID,
+                UsernameAvailability.TAKEN,
+                UsernameAvailability.NETWORK_ERROR
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = when {
+                    hasError -> MaterialTheme.colorScheme.error
+                    usernameAvailability == UsernameAvailability.AVAILABLE -> MaterialTheme.colorScheme.primary
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.padding(start = 4.dp, top = 2.dp)
+            )
+        }
+
         // Professional Headline
         // =================================================
 
@@ -935,7 +962,7 @@ fun BasicInfoStepScreen(
                     Modifier
                         .size(50.dp)
                         .background(
-                            Color(0xFFF8F9FA),
+                            MaterialTheme.colorScheme.surfaceVariant,
                             RoundedCornerShape(14.dp)
                         )
                         .border(
@@ -979,7 +1006,7 @@ fun BasicInfoStepScreen(
                         .weight(1f)
                         .height(50.dp)
                         .background(
-                            darkAquaGradient,
+                            aquaButtonColor,
                             RoundedCornerShape(14.dp)
                         )
                         .clickable(
@@ -1004,7 +1031,7 @@ fun BasicInfoStepScreen(
                     Text(
 
                         text =
-                            "Continue",
+                            "Complete Profile",
 
                         style =
                             MaterialTheme
@@ -1147,15 +1174,13 @@ private fun CustomStyledTextField(
                 .colors(
 
                     focusedContainerColor =
-                        Color.White,
+                        MaterialTheme.colorScheme.surface,
 
                     unfocusedContainerColor =
-                        Color.White,
+                        MaterialTheme.colorScheme.surface,
 
                     focusedBorderColor =
-                        Color(
-                            0xFF006494
-                        ),
+                        MaterialTheme.colorScheme.primary,
 
                     unfocusedBorderColor =
                         Color(
@@ -1163,9 +1188,7 @@ private fun CustomStyledTextField(
                         ),
 
                     focusedLabelColor =
-                        Color(
-                            0xFF006494
-                        ),
+                        MaterialTheme.colorScheme.primary,
 
                     unfocusedLabelColor =
                         Color(
@@ -1173,14 +1196,10 @@ private fun CustomStyledTextField(
                         ),
 
                     focusedTextColor =
-                        Color(
-                            0xFF101828
-                        ),
+                        MaterialTheme.colorScheme.onSurface,
 
                     unfocusedTextColor =
-                        Color(
-                            0xFF101828
-                        )
+                        MaterialTheme.colorScheme.onSurface
                 )
     )
 }

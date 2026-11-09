@@ -20,7 +20,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.FolderSpecial
+import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,9 +42,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.graphics.luminance
 import com.example.dossierr.core.ui.components.DeleteConfirmationDialog
+import com.example.dossierr.domain.model.Category
+import com.example.dossierr.domain.model.Profession
 import com.example.dossierr.domain.model.WorkItem
-import com.example.dossierr.features.primary.portfolio.components.PortfolioSection
+import com.example.dossierr.domain.model.WorkItemType
 
 
 // =============================================================================
@@ -52,11 +60,7 @@ import com.example.dossierr.features.primary.portfolio.components.PortfolioSecti
 private val PureWhite =
     Color(0xFFFFFFFF)
 
-private val DarkText =
-    Color(0xFF0F172A)
 
-private val MutedText =
-    Color(0xFF64748B)
 
 private val LightBorder =
     Color(0xFFE2E8F0)
@@ -67,19 +71,14 @@ private val DarkAquaPrimary =
 private val DarkAquaSecondary =
     Color(0xFF006494)
 
-private val DarkAquaAccent =
-    Color(0xFF00A8E8)
 
 private val DarkAquaGradient =
     Brush.horizontalGradient(
 
         colors = listOf(
-
-            DarkAquaPrimary,
-
-            DarkAquaSecondary,
-
-            DarkAquaAccent
+            Color(0xFF0083B0),
+            Color(0xFF0083B0),
+            Color(0xFF0083B0)
         )
     )
 
@@ -113,6 +112,13 @@ fun WorkSection(
      *      -> Update/Delete menu hidden
      */
     isOwner: Boolean,
+
+
+    // =================================================
+    // Profession (for card type selection)
+    // =================================================
+
+    profession: Profession? = null,
 
 
     // =================================================
@@ -190,23 +196,30 @@ fun WorkSection(
     // =========================================================================
 
     val visibleWorkItems =
-
         workItems
-            .filter {
+            .filter { it.isPublic }
+            .sortedWith(compareByDescending<WorkItem> { it.isPinned }.thenBy { it.displayOrder })
 
-                it.isPublic
-            }
-            .sortedWith(
-
-                compareByDescending<WorkItem> {
-
-                    it.isPinned
-
-                }.thenBy {
-
-                    it.displayOrder
+    val isJournalismLayout =
+        profession == Profession.JOURNALIST ||
+                profession?.category == Category.MEDIA ||
+                visibleWorkItems.any { item ->
+                    item.workType in setOf(
+                        WorkItemType.JOURNALISM_WORK,
+                        WorkItemType.ARTICLE,
+                        WorkItemType.BLOG,
+                        WorkItemType.STORY
+                    )
                 }
-            )
+
+    var isShowingAllFeaturedWork by remember(visibleWorkItems.size) {
+        mutableStateOf(false)
+    }
+    val workItemsToShow = if (isJournalismLayout && !isShowingAllFeaturedWork) {
+        visibleWorkItems.take(3)
+    } else {
+        visibleWorkItems
+    }
 
 
     // =========================================================================
@@ -228,144 +241,112 @@ fun WorkSection(
     }
 
 
-    // =========================================================================
-    // Portfolio Section
-    // =========================================================================
-
-    PortfolioSection(
-
-        title =
-            title,
-
-        modifier =
-            modifier.fillMaxWidth(),
-
-        action = {
-
-            if (
-                visibleWorkItems.isNotEmpty() &&
-                isOwner
-            ) {
-
-                TextButton(
-
-                    onClick =
-                        onAddWorkClick
-
+    if (visibleWorkItems.isEmpty()) {
+        if (!isOwner) return
+        WorkEmptyState(
+            title = title,
+            onAddWorkClick = onAddWorkClick,
+            modifier = modifier
+        )
+    } else {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (isJournalismLayout) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Layers,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
 
-                    Icon(
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Featured Work",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "My key journalism stories and reports",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
 
-                        imageVector =
-                            Icons.Outlined.Add,
-
-                        contentDescription =
-                            "Add $title",
-
-                        tint =
-                            DarkAquaSecondary
-                    )
-
-
-                    Text(
-
-                        text =
-                            "Add",
-
-                        color =
-                            DarkAquaSecondary,
-
-                        fontWeight =
-                            FontWeight.SemiBold
-                    )
+                    if (visibleWorkItems.size > 3) {
+                        TextButton(onClick = {
+                            isShowingAllFeaturedWork = !isShowingAllFeaturedWork
+                        }) {
+                            Text(
+                                text = if (isShowingAllFeaturedWork) "Show less" else "View all",
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Icon(
+                                imageVector = Icons.Outlined.ChevronRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
                 }
             }
-        }
-
-    ) {
-
-        // =====================================================================
-        // EMPTY STATE
-        // =====================================================================
-
-        if (
-            visibleWorkItems.isEmpty()
-        ) {
-
-            if (isOwner) {
-
-                WorkEmptyState(
-
-                    title =
-                        title,
-
-                    onAddWorkClick =
-                        onAddWorkClick
-                )
-
-            } else {
-
-                // -------------------------------------------------------------
-                // Visitor has no public work.
-                // Do not show Add Work UI.
-                // -------------------------------------------------------------
-
-                Spacer(
-                    modifier =
-                        Modifier.height(
-                            1.dp
-                        )
-                )
-            }
-
-        } else {
-
-            // =================================================================
-            // WORK ITEMS
-            // =================================================================
 
             AdaptiveWorkItemsLayout(
-
-                workItems =
-                    visibleWorkItems,
-
-                // -------------------------------------------------------------
-                // Ownership
-                // -------------------------------------------------------------
-
-                isOwner =
-                    isOwner,
-
-                onWorkItemClick =
-                    onWorkItemClick,
-
-                onLikeClick =
-                    onLikeClick,
-
-                onRepositoryClick =
-                    onRepositoryClick,
-
-                onExternalLinkClick =
-                    onExternalLinkClick,
-
-                onUpdateWorkClick =
-                    onUpdateWorkClick,
-
+                workItems = workItemsToShow,
+                isOwner = isOwner,
+                profession = profession,
+                onWorkItemClick = onWorkItemClick,
+                onLikeClick = onLikeClick,
+                onRepositoryClick = onRepositoryClick,
+                onExternalLinkClick = onExternalLinkClick,
+                onUpdateWorkClick = onUpdateWorkClick,
                 onDeleteWorkClick = { workItem ->
-
-                    /*
-                     * DO NOT delete here.
-                     *
-                     * First show the confirmation dialog.
-                     */
-
                     if (isOwner) {
-
-                        workItemPendingDelete =
-                            workItem
+                        workItemPendingDelete = workItem
                     }
                 }
             )
+
+            if (isOwner) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = onAddWorkClick) {
+                        Icon(
+                            imageVector = Icons.Outlined.Add,
+                            contentDescription = "Add $title",
+                            tint = DarkAquaSecondary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Add $title",
+                            color = DarkAquaSecondary,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -454,6 +435,8 @@ private fun AdaptiveWorkItemsLayout(
 
     isOwner: Boolean,
 
+    profession: Profession? = null,
+
     onWorkItemClick:
         (WorkItem) -> Unit,
 
@@ -474,8 +457,19 @@ private fun AdaptiveWorkItemsLayout(
 
 ) {
 
-    val count =
-        workItems.size
+    val isJournalismLayout =
+        profession == Profession.JOURNALIST ||
+                profession?.category == Category.MEDIA ||
+                workItems.any { item ->
+                    item.workType in setOf(
+                        WorkItemType.JOURNALISM_WORK,
+                        WorkItemType.ARTICLE,
+                        WorkItemType.BLOG,
+                        WorkItemType.STORY
+                    )
+                }
+
+    val count = if (isJournalismLayout) 1 else workItems.size
 
 
     when {
@@ -505,12 +499,11 @@ private fun AdaptiveWorkItemsLayout(
                         workItem =
                             workItem,
 
-                        // -----------------------------------------------------
-                        // Ownership
-                        // -----------------------------------------------------
-
                         isOwner =
                             isOwner,
+
+                        profession =
+                            profession,
 
                         onWorkItemClick =
                             onWorkItemClick,
@@ -577,12 +570,11 @@ private fun AdaptiveWorkItemsLayout(
                     items =
                         line1,
 
-                    // ---------------------------------------------------------
-                    // Ownership
-                    // ---------------------------------------------------------
-
                     isOwner =
                         isOwner,
+
+                    profession =
+                        profession,
 
                     onWorkItemClick =
                         onWorkItemClick,
@@ -613,12 +605,11 @@ private fun AdaptiveWorkItemsLayout(
                         items =
                             line2,
 
-                        // -----------------------------------------------------
-                        // Ownership
-                        // -----------------------------------------------------
-
                         isOwner =
                             isOwner,
+
+                        profession =
+                            profession,
 
                         onWorkItemClick =
                             onWorkItemClick,
@@ -671,12 +662,11 @@ private fun AdaptiveWorkItemsLayout(
                     items =
                         line1,
 
-                    // ---------------------------------------------------------
-                    // Ownership
-                    // ---------------------------------------------------------
-
                     isOwner =
                         isOwner,
+
+                    profession =
+                        profession,
 
                     onWorkItemClick =
                         onWorkItemClick,
@@ -703,12 +693,11 @@ private fun AdaptiveWorkItemsLayout(
                     items =
                         line2,
 
-                    // ---------------------------------------------------------
-                    // Ownership
-                    // ---------------------------------------------------------
-
                     isOwner =
                         isOwner,
+
+                    profession =
+                        profession,
 
                     onWorkItemClick =
                         onWorkItemClick,
@@ -743,11 +732,9 @@ private fun HorizontalCardRow(
 
     items: List<WorkItem>,
 
-    // =================================================
-    // Ownership
-    // =================================================
-
     isOwner: Boolean,
+
+    profession: Profession? = null,
 
     onWorkItemClick:
         (WorkItem) -> Unit,
@@ -792,12 +779,11 @@ private fun HorizontalCardRow(
                 workItem =
                     workItem,
 
-                // -------------------------------------------------------------
-                // Ownership
-                // -------------------------------------------------------------
-
                 isOwner =
                     isOwner,
+
+                profession =
+                    profession,
 
                 onWorkItemClick =
                     onWorkItemClick,
@@ -841,305 +827,107 @@ private fun HorizontalCardRow(
 
 @Composable
 private fun WorkEmptyState(
-
     title: String,
-
     onAddWorkClick: () -> Unit,
-
     modifier: Modifier = Modifier
-
 ) {
+    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
-    Box(
-
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clip(
-                    RoundedCornerShape(
-                        20.dp
-                    )
-                )
-                .background(
-                    PureWhite
-                )
-                .border(
-                    1.dp,
-                    LightBorder,
-                    RoundedCornerShape(
-                        20.dp
-                    )
-                )
-                .padding(
-                    28.dp
-                ),
-
-        contentAlignment =
-            Alignment.Center
-
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onAddWorkClick),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isDarkTheme) MaterialTheme.colorScheme.surface.copy(alpha = 0.85f) else Color.White
+        ),
+        border = BorderStroke(
+            1.dp,
+            if (isDarkTheme) Color.White.copy(alpha = 0.14f) else Color(0xFFE2E8F0)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-
         Column(
-
-            horizontalAlignment =
-                Alignment.CenterHorizontally,
-
-            verticalArrangement =
-                Arrangement.Center
-
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-
-            // =================================================
-            // Icon
-            // =================================================
-
             Box(
-
-                modifier =
-                    Modifier
-                        .size(64.dp)
-                        .clip(
-                            CircleShape
-                        )
-                        .background(
-                            Color(
-                                0xFFE0F7FA
-                            ).copy(
-                                alpha = 0.7f
-                            )
-                        ),
-
-                contentAlignment =
-                    Alignment.Center
-
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFE0F4FA)),
+                contentAlignment = Alignment.Center
             ) {
-
                 Icon(
-
-                    imageVector =
-                        Icons.Outlined.FolderSpecial,
-
-                    contentDescription =
-                        null,
-
-                    tint =
-                        DarkAquaSecondary,
-
-                    modifier =
-                        Modifier.size(
-                            30.dp
-                        )
+                    imageVector = Icons.Outlined.FolderSpecial,
+                    contentDescription = null,
+                    tint = Color(0xFF0083B0),
+                    modifier = Modifier.size(30.dp)
                 )
             }
 
-
-            Spacer(
-
-                modifier =
-                    Modifier.height(
-                        16.dp
-                    )
-            )
-
-
-            // =================================================
-            // Title
-            // =================================================
+            Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-
-                text =
-                    "No $title added yet",
-
-                style =
-                    MaterialTheme
-                        .typography
-                        .titleMedium
-                        .copy(
-
-                            fontWeight =
-                                FontWeight.Bold,
-
-                            fontSize =
-                                17.sp
-                        ),
-
-                color =
-                    DarkText,
-
-                textAlign =
-                    TextAlign.Center
+                text = "No $title added yet",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
             )
 
-
-            Spacer(
-
-                modifier =
-                    Modifier.height(
-                        6.dp
-                    )
-            )
-
-
-            // =================================================
-            // Description
-            // =================================================
+            Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-
-                text =
-                    "Showcase your best $title to highlight your technical skills and real-world achievements.",
-
-                style =
-                    MaterialTheme
-                        .typography
-                        .bodySmall
-                        .copy(
-
-                            fontSize =
-                                13.sp,
-
-                            lineHeight =
-                                19.sp
-                        ),
-
-                color =
-                    MutedText,
-
-                textAlign =
-                    TextAlign.Center,
-
-                modifier =
-                    Modifier.padding(
-                        horizontal = 8.dp
-                    )
+                text = "Showcase your best $title to highlight your technical skills and real-world achievements.",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 8.dp)
             )
 
-
-            Spacer(
-
-                modifier =
-                    Modifier.height(
-                        20.dp
-                    )
-            )
-
-
-            // =================================================
-            // Add Button
-            // =================================================
+            Spacer(modifier = Modifier.height(20.dp))
 
             Box(
-
-                modifier =
-                    Modifier
-                        .shadow(
-
-                            elevation =
-                                10.dp,
-
-                            shape =
-                                RoundedCornerShape(
-                                    50.dp
-                                ),
-
-                            ambientColor =
-                                DarkAquaPrimary
-                                    .copy(
-                                        alpha =
-                                            0.35f
-                                    ),
-
-                            spotColor =
-                                DarkAquaSecondary
-                                    .copy(
-                                        alpha =
-                                            0.45f
-                                    )
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color(0xFF0083B0), Color(0xFF00B4DB))
                         )
-                        .clip(
-                            RoundedCornerShape(
-                                50.dp
-                            )
-                        )
-                        .background(
-                            DarkAquaGradient
-                        )
-                        .clickable {
-
-                            onAddWorkClick()
-                        }
-                        .padding(
-
-                            horizontal =
-                                24.dp,
-
-                            vertical =
-                                12.dp
-                        ),
-
-                contentAlignment =
-                    Alignment.Center
-
+                    )
+                    .clickable(onClick = onAddWorkClick)
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
+                contentAlignment = Alignment.Center
             ) {
-
                 Row(
-
-                    verticalAlignment =
-                        Alignment.CenterVertically,
-
-                    horizontalArrangement =
-                        Arrangement.Center
-
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
                 ) {
-
                     Icon(
-
-                        imageVector =
-                            Icons.Default.Add,
-
-                        contentDescription =
-                            "Add $title",
-
-                        tint =
-                            PureWhite,
-
-                        modifier =
-                            Modifier.size(
-                                18.dp
-                            )
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Add $title",
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
                     )
 
-
-                    Spacer(
-
-                        modifier =
-                            Modifier.width(
-                                8.dp
-                            )
-                    )
-
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     Text(
-
-                        text =
-                            "Add $title",
-
-                        style =
-                            MaterialTheme
-                                .typography
-                                .labelLarge
-                                .copy(
-
-                                    fontWeight =
-                                        FontWeight.Bold,
-
-                                    fontSize =
-                                        14.sp
-                                ),
-
-                        color =
-                            PureWhite
+                        text = "Add $title",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        ),
+                        color = Color.White
                     )
                 }
             }
