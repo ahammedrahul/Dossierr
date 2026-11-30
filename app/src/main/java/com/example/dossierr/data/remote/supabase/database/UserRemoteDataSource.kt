@@ -116,6 +116,20 @@ class UserRemoteDataSource @Inject constructor(
     suspend fun getLinkedPeopleCount(): Int =
         supabaseClient.postgrest.rpc("get_linked_people_count").decodeAs<Int>()
 
+    suspend fun getRecentLinkedUsers(): List<PublicUserDto> {
+        return runCatching {
+            supabaseClient.postgrest.rpc("get_recent_linked_users").decodeList<PublicUserDto>()
+        }.getOrElse {
+            runCatching {
+                getPortfolioRecommendations(2)
+            }.getOrDefault(emptyList())
+        }
+    }
+
+    suspend fun getRecentLinkedUserAvatars(): List<String> {
+        return getRecentLinkedUsers().mapNotNull { it.avatarUrl }.filter { it.isNotBlank() }
+    }
+
     // =================================================
     // Create User Profile
     // =================================================

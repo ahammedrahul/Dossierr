@@ -7,6 +7,7 @@ import com.example.dossierr.data.remote.supabase.database.UserRemoteDataSource
 import com.example.dossierr.domain.model.User
 import com.example.dossierr.domain.model.PublicUserSummary
 import com.example.dossierr.domain.model.IncomingLinkRequest
+import com.example.dossierr.domain.model.ProfileLinkStatus
 import com.example.dossierr.domain.repository.AuthRepository
 import com.example.dossierr.domain.repository.UserRepository
 import kotlinx.coroutines.flow.Flow
@@ -112,7 +113,7 @@ class UserRepositoryImpl @Inject constructor(
                     bio = profile.bio,
                     location = profile.location.orEmpty(),
                     profession = profile.profession?.let(com.example.dossierr.domain.model.Profession::fromValue),
-                    skills = profile.skills,
+                    skills = profile.skills.orEmpty(),
                     experienceLevel = profile.experienceLevel.orEmpty()
                 )
             }
@@ -127,6 +128,7 @@ class UserRepositoryImpl @Inject constructor(
             val key = "sent_$userId"
             val updatedIds = prefs.getStringSet(key, emptySet()).orEmpty().toMutableSet().apply { add(targetUserId) }
             prefs.edit().putStringSet(key, updatedIds).apply()
+            prefs.edit().putString("status_${userId}_$targetUserId", ProfileLinkStatus.LINKING.name).apply()
         }
         created
     }
@@ -150,11 +152,76 @@ class UserRepositoryImpl @Inject constructor(
     }
 
     override suspend fun respondToLinkRequest(requestId: String, accept: Boolean): Result<Unit> = runCatching {
+        val requests = userRemoteDataSource.getIncomingLinkRequests()
+        val targetRequest = requests.find { it.requestId == requestId }
         userRemoteDataSource.respondToLinkRequest(requestId, accept)
+        if (accept && targetRequest != null) {
+            val userId = authRepository.getCurrentUser()?.id
+            if (!userId.isNullOrBlank()) {
+                setLinkStatus(targetRequest.senderId, ProfileLinkStatus.LINKED)
+            }
+        }
     }
 
     override suspend fun getLinkedPeopleCount(): Result<Int> = runCatching {
         userRemoteDataSource.getLinkedPeopleCount()
+    }
+
+    override suspend fun getRecentLinkedUserAvatars(): Result<List<String>> = runCatching {
+        userRemoteDataSource.getRecentLinkedUserAvatars()
+    }
+
+    override suspend fun getRecentLinkedUsers(): Result<List<PublicUserSummary>> = runCatching {
+        userRemoteDataSource.getRecentLinkedUsers().map { result ->
+            PublicUserSummary(
+                id = result.id,
+                username = result.username.orEmpty(),
+                fullName = result.fullName.orEmpty(),
+                avatarUrl = result.avatarUrl,
+                headline = result.headline.orEmpty()
+            )
+        }
+    }
+
+    override suspend fun getLinkStatus(targetUserId: String): Result<ProfileLinkStatus> = runCatching {
+        val userId = authRepository.getCurrentUser()?.id ?: return@runCatching ProfileLinkStatus.NOT_LINKED
+        val prefs = context.getSharedPreferences("link_request_cache", Context.MODE_PRIVATE)
+        val savedStatusStr = prefs.getString("status_${userId}_$targetUserId", null)
+        if (savedStatusStr != null) {
+            return@runCatching try {
+                ProfileLinkStatus.valueOf(savedStatusStr)
+            } catch (_: Exception) {
+                ProfileLinkStatus.NOT_LINKED
+            }
+        }
+        val sentRequests = prefs.getStringSet("sent_$userId", emptySet()).orEmpty()
+        if (targetUserId in sentRequests) {
+            return@runCatching ProfileLinkStatus.LINKING
+        }
+        ProfileLinkStatus.NOT_LINKED
+    }
+
+    override suspend fun setLinkStatus(targetUserId: String, status: ProfileLinkStatus): Result<Unit> = runCatching {
+        val userId = authRepository.getCurrentUser()?.id ?: return@runCatching
+        val prefs = context.getSharedPreferences("link_request_cache", Context.MODE_PRIVATE)
+        prefs.edit().putString("status_${userId}_$targetUserId", status.name).apply()
+        if (status == ProfileLinkStatus.LINKING) {
+            val key = "sent_$userId"
+            val set = prefs.getStringSet(key, emptySet()).orEmpty().toMutableSet().apply { add(targetUserId) }
+            prefs.edit().putStringSet(key, set).apply()
+        }
+    }
+
+    override suspend fun isPortfolioLiked(portfolioId: String): Result<Boolean> = runCatching {
+        val userId = authRepository.getCurrentUser()?.id ?: return@runCatching false
+        val prefs = context.getSharedPreferences("portfolio_likes_cache", Context.MODE_PRIVATE)
+        prefs.getBoolean("liked_${userId}_$portfolioId", false)
+    }
+
+    override suspend fun setPortfolioLiked(portfolioId: String, liked: Boolean): Result<Unit> = runCatching {
+        val userId = authRepository.getCurrentUser()?.id ?: return@runCatching
+        val prefs = context.getSharedPreferences("portfolio_likes_cache", Context.MODE_PRIVATE)
+        prefs.edit().putBoolean("liked_${userId}_$portfolioId", liked).apply()
     }
 
     // =================================================

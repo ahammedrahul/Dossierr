@@ -1,6 +1,7 @@
 package com.example.dossierr.features.primary.profile
 
 import com.example.dossierr.domain.model.Profession
+import com.example.dossierr.domain.model.PublicUserSummary
 
 // Simple model for profile suggestions in V1
 data class SuggestedUser(
@@ -65,6 +66,12 @@ data class ProfileUiState(
     // =================================================
 
     val syncedCount: Int = 0,
+
+    val linkedPeopleCount: Int = 0,
+
+    val linkedPeopleAvatars: List<String> = emptyList(),
+
+    val recentLinkedUsers: List<PublicUserSummary> = emptyList(),
 
     val followersCount: Int = 0,
 

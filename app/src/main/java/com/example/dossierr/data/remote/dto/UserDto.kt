@@ -60,7 +60,7 @@ data class UserDto(
      * General profile skills selected during onboarding.
      */
     @SerialName("skills")
-    val skills: List<String> = emptyList(),
+    val skills: List<String>? = emptyList(),
 
     /**
      * General experience level.

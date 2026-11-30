@@ -101,13 +101,13 @@ data class PortfolioDto(
     // =================================================
 
     @SerialName("skills")
-    val skills: List<String> = emptyList(),
+    val skills: List<String>? = emptyList(),
 
     @SerialName("enabled_sections")
-    val enabledSections: List<String> = emptyList(),
+    val enabledSections: List<String>? = emptyList(),
 
     @SerialName("section_order")
-    val sectionOrder: List<String> = emptyList(),
+    val sectionOrder: List<String>? = emptyList(),
 
     // =================================================
     // Portfolio Completion

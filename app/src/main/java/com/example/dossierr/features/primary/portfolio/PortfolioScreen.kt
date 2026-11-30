@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -57,6 +58,8 @@ import com.example.dossierr.domain.model.Certificate
 import com.example.dossierr.domain.model.Education
 import com.example.dossierr.domain.model.Portfolio
 import com.example.dossierr.domain.model.PortfolioSectionType
+import com.example.dossierr.domain.model.ProfileLinkStatus
+import com.example.dossierr.domain.model.PublicUserSummary
 import com.example.dossierr.domain.model.User
 import com.example.dossierr.domain.model.WorkItem
 import com.example.dossierr.app.navigation.LocalAppSnackbarHostState
@@ -89,6 +92,7 @@ fun PortfolioScreen(
     modifier: Modifier = Modifier,
     targetUserId: String? = null,
     isPublicView: Boolean = false,
+    onUserSelected: (String) -> Unit = {},
 
     viewModel: PortfolioViewModel =
         hiltViewModel(),
@@ -383,10 +387,21 @@ fun PortfolioScreen(
                         portfolio,
                     isOwner =
                         !isPublicView && user.id == portfolio.userId,
+                    isPublicView =
+                        isPublicView,
                     linkedPeopleCount = uiState.linkedPeopleCount,
+                    linkedPeopleAvatars = uiState.linkedPeopleAvatars,
+                    recentLinkedUsers = uiState.recentLinkedUsers,
+                    linkStatus = uiState.linkStatus,
                     requestSent = uiState.linkRequestSent,
                     isSendingLinkRequest = uiState.isSendingLinkRequest,
                     onSendLinkRequest = { viewModel.sendPortfolioLinkRequest(portfolio.userId) },
+                    onLinkedPeopleClick = {
+                        val firstUser = uiState.recentLinkedUsers.firstOrNull()
+                        if (firstUser != null) {
+                            onUserSelected(firstUser.id)
+                        }
+                    },
                     onScrollDirectionChange = onScrollDirectionChange,
                     imageViewModel =
                         imageViewModel,
@@ -632,10 +647,15 @@ private fun PortfolioContent(
 
     portfolio: Portfolio,
     isOwner: Boolean,
+    isPublicView: Boolean = false,
     linkedPeopleCount: Int,
+    linkedPeopleAvatars: List<String> = emptyList(),
+    recentLinkedUsers: List<PublicUserSummary> = emptyList(),
+    linkStatus: ProfileLinkStatus = ProfileLinkStatus.NOT_LINKED,
     requestSent: Boolean,
     isSendingLinkRequest: Boolean,
     onSendLinkRequest: () -> Unit,
+    onLinkedPeopleClick: (() -> Unit)? = null,
     onScrollDirectionChange: (Boolean) -> Unit,
     imageViewModel: PortfolioImageViewModel,
 
@@ -699,10 +719,16 @@ private fun PortfolioContent(
 ) {
 
     // =================================================
+    // Context
+    // =================================================
+
+    val context = LocalContext.current
+
+    // =================================================
     // Header UI State
     // =================================================
 
-    val headerUiState =
+    val headerUiState = remember(portfolio, isPortfolioLiked, linkedPeopleCount, linkedPeopleAvatars, recentLinkedUsers) {
         PortfolioHeaderUiState(
 
             // =================================================
@@ -771,8 +797,15 @@ private fun PortfolioContent(
             // =================================================
 
             isOwner =
-                isOwner
+                isOwner,
+
+            linkedPeopleCount = linkedPeopleCount,
+
+            linkedPeopleAvatars = linkedPeopleAvatars,
+
+            recentLinkedUsers = recentLinkedUsers
         )
+    }
 
 
     // =================================================
@@ -828,7 +861,10 @@ private fun PortfolioContent(
             modifier
                 .fillMaxSize()
                 .background(screenBackgroundBrush),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 0.dp, bottom = 128.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            top = 0.dp,
+            bottom = if (isPublicView || !isOwner) 24.dp else 128.dp
+        ),
         verticalArrangement =
             Arrangement.spacedBy(16.dp)
     ) {
@@ -898,23 +934,43 @@ private fun PortfolioContent(
                     }
                 },
 
-                onLikeClick = onPortfolioLikeClick
+                onLikeClick = onPortfolioLikeClick,
+
+                onLinkedPeopleClick = { onLinkedPeopleClick?.invoke() },
+
+                onShareClick = {
+                    kotlin.runCatching {
+                        val sendIntent = Intent().apply {
+                            action = Intent.ACTION_SEND
+                            putExtra(Intent.EXTRA_TEXT, "Check out ${user.fullName}'s portfolio on Dossierr!")
+                            type = "text/plain"
+                        }
+                        val shareIntent = Intent.createChooser(sendIntent, null)
+                        context.startActivity(shareIntent)
+                    }
+                }
             )
         }
 
         // =================================================
-        // Linked People Card
+        // Linked People Action (Visitor Only)
         // =================================================
 
-        item {
-            PortfolioLinkCard(
-                isOwner = isOwner,
-                linkedPeopleCount = linkedPeopleCount,
-                requestSent = requestSent,
-                isSendingRequest = isSendingLinkRequest,
-                onSendRequest = onSendLinkRequest,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
+        if (!isOwner) {
+            item {
+                PortfolioLinkCard(
+                    isOwner = false,
+                    linkedPeopleCount = linkedPeopleCount,
+                    linkedPeopleAvatars = linkedPeopleAvatars,
+                    recentLinkedUsers = recentLinkedUsers,
+                    linkStatus = linkStatus,
+                    requestSent = requestSent,
+                    isSendingRequest = isSendingLinkRequest,
+                    onSendRequest = onSendLinkRequest,
+                    onCardClick = onLinkedPeopleClick,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
         }
 
         // =================================================
@@ -973,10 +1029,10 @@ private fun PortfolioContent(
             }
         }
 
-        if (isOwner) item(key = "certificates_section") {
+        item(key = "certificates_section") {
             CertificatesSection(
                 userId = portfolio.userId,
-                isOwner = true,
+                isOwner = isOwner,
                 onAddCertificateClick = onAddCertificateClick,
                 onEditCertificateClick = onEditCertificateClick,
                 modifier = Modifier.padding(horizontal = 16.dp)

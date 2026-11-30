@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dossierr.features.primary.profile.components.ProfileHeader
+import com.example.dossierr.features.primary.portfolio.components.PortfolioLinkCard
 import com.example.dossierr.core.ui.components.BuiltInProfileAvatar
 import com.example.dossierr.core.ui.components.profileAvatarFor
 import com.example.dossierr.core.ui.components.profileAvatarOptions
@@ -143,9 +144,12 @@ fun ProfileScreen(
 
                     // Network Metric Card
                     item {
-                        LinkedMetricDetails(
-                            linkedCount = uiState.syncedCount,
-                            onLinkedClick = onLinkedClick,
+                        PortfolioLinkCard(
+                            isOwner = true,
+                            linkedPeopleCount = uiState.linkedPeopleCount,
+                            linkedPeopleAvatars = uiState.linkedPeopleAvatars,
+                            recentLinkedUsers = uiState.recentLinkedUsers,
+                            onCardClick = onLinkedClick,
                             modifier = Modifier.padding(horizontal = 16.dp)
                         )
                     }
@@ -212,69 +216,7 @@ fun ProfileScreen(
     }
 }
 
-@Composable
-private fun LinkedMetricDetails(
-    linkedCount: Int,
-    onLinkedClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onLinkedClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.PeopleOutline,
-                        contentDescription = "Connections",
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
 
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column {
-                    Text(
-                        text = "Linked",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    Text(
-                        text = "Connections in your network",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.primary)
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "$linkedCount",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-        }
-}
 
 @OptIn(ExperimentalAnimationApi::class)
 @Composable

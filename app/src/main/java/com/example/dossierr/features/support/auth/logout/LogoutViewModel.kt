@@ -36,6 +36,14 @@ class LogoutViewModel @Inject constructor(
 
         println("LogoutViewModel -> logout()")
 
+        _uiState.update {
+            it.copy(
+                isLoading = true,
+                errorMessage = null,
+                isSuccess = false
+            )
+        }
+
         viewModelScope.launch {
 
             println("Calling LogoutUseCase")
@@ -61,7 +69,7 @@ class LogoutViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                errorMessage = "Unable to sign out right now. Please try again."
+                                errorMessage = exception.localizedMessage ?: "Unable to sign out right now. Please try again."
                             )
                         }
                     }

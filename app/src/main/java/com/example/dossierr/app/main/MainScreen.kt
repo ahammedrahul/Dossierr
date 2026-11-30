@@ -77,7 +77,8 @@ fun MainScreen(
     val isProfileScreen =
         currentRoute == Routes.PROFILE
     val isPortfolioScreen = currentRoute == Routes.PORTFOLIO
-    val isSearchOrPublicPortfolio = currentRoute == Routes.SEARCH || currentRoute == Routes.PUBLIC_PORTFOLIO
+    val isPublicPortfolio = currentRoute == Routes.PUBLIC_PORTFOLIO || currentRoute?.startsWith("public_portfolio") == true
+    val isSearchScreen = currentRoute == Routes.SEARCH
 
     LaunchedEffect(currentRoute) {
         barsVisible = true
@@ -97,7 +98,7 @@ fun MainScreen(
 
         topBar = {
             AnimatedVisibility(
-                visible = !isSearchOrPublicPortfolio && (!isPortfolioScreen || barsVisible),
+                visible = !isPublicPortfolio && !isSearchScreen && (!isPortfolioScreen || barsVisible),
                 enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
                 exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut()
             ) {
@@ -115,38 +116,46 @@ fun MainScreen(
 
         bottomBar = {
             AnimatedVisibility(
-                visible = barsVisible,
+                visible = !isPublicPortfolio && barsVisible,
                 enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                 exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
             ) {
                 AppBottomBar(
                     currentRoute = currentRoute,
-                    onSearchClick = { mainNavController.navigate(Routes.SEARCH) { launchSingleTop = true } },
+                    onSearchClick = {
+                        showProfileMenu = false
+                        showLogoutDialog = false
+                        barsVisible = true
+                        if (currentRoute != Routes.SEARCH) {
+                            mainNavController.navigate(Routes.SEARCH) {
+                                launchSingleTop = true
+                                restoreState = true
+                                popUpTo(mainNavController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                            }
+                        }
+                    },
                     profileAvatarUrl = profileAvatarUrl,
                     onNavigate = { route ->
 
-                    showProfileMenu = false
-                    showLogoutDialog = false
-                    barsVisible = true
+                        showProfileMenu = false
+                        showLogoutDialog = false
+                        barsVisible = true
 
-                    if (currentRoute == Routes.SEARCH || currentRoute == Routes.PUBLIC_PORTFOLIO) {
-                        mainNavController.popBackStack()
-                    }
-
-                    mainNavController.navigate(route) {
-
-                        launchSingleTop = true
-
-                        restoreState = true
-
-                        popUpTo(
-                            mainNavController.graph
-                                .findStartDestination()
-                                .id
-                        ) {
-                            saveState = true
+                        if (isPublicPortfolio) {
+                            mainNavController.popBackStack()
                         }
-                    }
+
+                        if (currentRoute != route) {
+                            mainNavController.navigate(route) {
+                                launchSingleTop = true
+                                restoreState = true
+                                popUpTo(mainNavController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                            }
+                        }
                     }
                 )
             }
@@ -198,10 +207,10 @@ fun MainScreen(
     }
 
     // =================================================
-    // Logout Confirmation Dialog
+    // Logout Confirmation Dialog & Loader
     // =================================================
 
-    if (showLogoutDialog) {
+    if (showLogoutDialog || logoutUiState.isLoading) {
 
         LogoutConfirmationDialog(
 
@@ -217,15 +226,13 @@ fun MainScreen(
             onLogout = {
                 logoutViewModel.logout()
             }
-
-
         )
     }
 
 
     // =================================================
-// Logout Success
-// =================================================
+    // Logout Success
+    // =================================================
 
     LaunchedEffect(logoutUiState.isSuccess) {
 
@@ -243,19 +250,19 @@ fun MainScreen(
         }
     }
 
-// =================================================
-// Logout Error
-// =================================================
+    // =================================================
+    // Logout Error
+    // =================================================
 
     LaunchedEffect(logoutUiState.errorMessage) {
 
-        logoutUiState.errorMessage?.let {
+        logoutUiState.errorMessage?.let { error ->
+
+            android.widget.Toast.makeText(context, error, android.widget.Toast.LENGTH_LONG).show()
 
             showLogoutDialog = false
 
             logoutViewModel.clearError()
-
-            // Snackbar will be added later
         }
     }
 }

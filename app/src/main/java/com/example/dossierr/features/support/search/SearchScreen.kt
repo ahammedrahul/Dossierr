@@ -95,28 +95,28 @@ fun SearchScreen(
         }
 
         Column(
-            modifier = Modifier.fillMaxSize().padding(start = 18.dp, top = 28.dp, end = 18.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp)
+            modifier = Modifier.fillMaxSize().padding(start = 6.dp, top = 10.dp, end = 12.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                IconButton(onClick = onBack, modifier = Modifier.size(42.dp)) {
+                IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back", tint = colors.onSurface)
                 }
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .height(52.dp)
-                        .shadow(8.dp, RoundedCornerShape(16.dp))
+                        .height(48.dp)
+                        .shadow(6.dp, RoundedCornerShape(16.dp))
                         .clip(RoundedCornerShape(16.dp))
                         .background(colors.surface)
                         .border(1.5.dp, colors.primary.copy(alpha = 0.72f), RoundedCornerShape(16.dp))
-                        .padding(horizontal = 17.dp),
+                        .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Icon(Icons.Outlined.Search, contentDescription = "Search", tint = colors.primary, modifier = Modifier.size(28.dp))
                     Box(Modifier.width(1.dp).height(34.dp).background(colors.outlineVariant))
@@ -161,25 +161,32 @@ fun SearchScreen(
                     message = "Try a different spelling or search by username."
                 )
                 uiState.users.isNotEmpty() -> {
-                    Text(
-                        if (uiState.users.size == 1) "1 person found" else "${uiState.users.size} people found",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = colors.onSurfaceVariant
-                    )
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 32.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(start = 6.dp)
                     ) {
-                        items(uiState.users, key = PublicUserSummary::id) { user ->
-                            UserSearchResult(
-                                user = user,
-                                isSendingLinkRequest = user.id in uiState.sendingLinkRequestUserIds,
-                                linkRequestSent = user.id in uiState.sentLinkRequestUserIds,
-                                linkRequestError = uiState.linkRequestError.takeIf { uiState.linkRequestErrorUserId == user.id },
-                                onSendLinkRequest = { viewModel.sendLinkRequest(user.id) },
-                                onClick = { keyboardController?.hide(); onUserSelected(user.id) }
-                            )
+                        Text(
+                            if (uiState.users.size == 1) "1 person found" else "${uiState.users.size} people found",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 10.dp)
+                        )
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(bottom = 32.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            items(uiState.users, key = PublicUserSummary::id) { user ->
+                                UserSearchResult(
+                                    user = user,
+                                    isSendingLinkRequest = user.id in uiState.sendingLinkRequestUserIds,
+                                    linkRequestSent = user.id in uiState.sentLinkRequestUserIds,
+                                    linkRequestError = uiState.linkRequestError.takeIf { uiState.linkRequestErrorUserId == user.id },
+                                    onSendLinkRequest = { viewModel.sendLinkRequest(user.id) },
+                                    onClick = { keyboardController?.hide(); onUserSelected(user.id) }
+                                )
+                            }
                         }
                     }
                 }
@@ -209,32 +216,43 @@ private fun UserSearchResult(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(13.dp)
         ) {
-            if (user.avatarUrl.isNullOrBlank()) {
-                Surface(
-                    modifier = Modifier.size(54.dp),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        if (user.fullName.isBlank() && user.username.isBlank()) {
-                            Icon(Icons.Outlined.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                        } else {
-                            Text(
-                                text = (user.fullName.ifBlank { user.username }).take(1).uppercase(),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
+            Box(
+                modifier = Modifier
+                    .size(54.dp)
+                    .border(
+                        width = 1.5.dp,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                        shape = CircleShape
+                    )
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                if (!user.avatarUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = user.avatarUrl,
+                        contentDescription = user.fullName,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    val initial = (user.fullName.ifBlank { user.username }).take(1).uppercase()
+                    if (initial.isNotBlank()) {
+                        Text(
+                            text = initial,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Outlined.Person,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(26.dp)
+                        )
                     }
                 }
-            } else {
-                AsyncImage(
-                    model = user.avatarUrl,
-                    contentDescription = user.fullName,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(54.dp).clip(CircleShape)
-                )
             }
 
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {

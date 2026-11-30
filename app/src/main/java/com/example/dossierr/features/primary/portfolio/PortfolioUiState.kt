@@ -5,6 +5,8 @@ import com.example.dossierr.domain.model.Education
 import com.example.dossierr.domain.model.Portfolio
 import com.example.dossierr.domain.model.PortfolioSectionType
 import com.example.dossierr.domain.model.Profession
+import com.example.dossierr.domain.model.ProfileLinkStatus
+import com.example.dossierr.domain.model.PublicUserSummary
 import com.example.dossierr.domain.model.User
 import com.example.dossierr.domain.model.WorkItem
 import com.example.dossierr.domain.model.WorkItemType
@@ -142,9 +144,15 @@ data class PortfolioUiState(
 
     val linkedPeopleCount: Int = 0,
 
+    val linkedPeopleAvatars: List<String> = emptyList(),
+
+    val recentLinkedUsers: List<PublicUserSummary> = emptyList(),
+
     val isSendingLinkRequest: Boolean = false,
 
     val linkRequestSent: Boolean = false,
+
+    val linkStatus: ProfileLinkStatus = ProfileLinkStatus.NOT_LINKED,
 
     val linkRequestMessage: String? = null,
 

@@ -20,7 +20,6 @@ import com.example.dossierr.features.support.auth.components.AuthFeedbackCard
 import com.example.dossierr.features.support.auth.login.components.LoginFooter
 import com.example.dossierr.features.support.auth.login.components.LoginForm
 import com.example.dossierr.features.support.auth.login.components.LoginHeader
-import com.example.dossierr.features.support.auth.login.components.SocialLoginButtons
 import kotlinx.coroutines.delay
 
 @Composable
@@ -76,11 +75,6 @@ fun LoginScreen(
             onTogglePasswordVisibility = viewModel::togglePasswordVisibility,
             onForgotPasswordClick = onForgotPasswordClick,
             onLoginClick = viewModel::login,
-            loading = uiState.isLoading
-        )
-
-        SocialLoginButtons(
-            onGoogleClick = viewModel::signInWithGoogle,
             loading = uiState.isLoading
         )
 

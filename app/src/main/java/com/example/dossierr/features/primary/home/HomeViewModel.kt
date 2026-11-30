@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.dossierr.domain.model.PublicUserSummary
 import com.example.dossierr.domain.model.WorkItem
 import com.example.dossierr.domain.repository.AuthRepository
+import com.example.dossierr.domain.repository.NotificationRepository
 import com.example.dossierr.domain.repository.PortfolioRepository
 import com.example.dossierr.domain.repository.UserRepository
 import com.example.dossierr.domain.repository.WorkRepository
@@ -24,7 +25,8 @@ class HomeViewModel @Inject constructor(
     private val workRepository: WorkRepository,
     private val userRepository: UserRepository,
     private val portfolioRepository: PortfolioRepository,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val notificationRepository: NotificationRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
         HomeUiState(currentUserFullName = authRepository.getCurrentUser()?.fullName)
@@ -162,6 +164,31 @@ class HomeViewModel @Inject constructor(
                 onSuccess = { count ->
                     updateProject(workId) { it.copy(totalLikes = count) }
                     _uiState.update { it.copy(busyLikeWorkIds = it.busyLikeWorkIds - workId) }
+                    if (shouldLike) {
+                        val ownerUserId = before.owner?.id ?: before.work.userId
+                        if (ownerUserId.isNotBlank() && ownerUserId != currentUserId) {
+                            val senderName = _uiState.value.currentUserFullName
+                                ?: userRepository.getCurrentUser().getOrNull()?.let { user ->
+                                    user.fullName.ifBlank { "@${user.username}" }
+                                }
+                                ?: "Someone"
+
+                            val projectTitle = before.work.title.takeIf { it.isNotBlank() }
+                            val notifMessage = if (projectTitle != null) {
+                                "$senderName liked your project '$projectTitle'"
+                            } else {
+                                "$senderName liked your project"
+                            }
+
+                            notificationRepository.sendNotification(
+                                recipientUserId = ownerUserId,
+                                type = "LIKE_PROJECT",
+                                title = "Project Liked",
+                                message = notifMessage,
+                                targetId = workId
+                            )
+                        }
+                    }
                 },
                 onFailure = {
                     updateProject(workId) { work ->

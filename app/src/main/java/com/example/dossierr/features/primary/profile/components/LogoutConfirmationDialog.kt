@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-private val DarkAqua = Color(0xFF00796B) // Dark Aqua
+private val DarkAqua = Color(0xFF0083B0)
 
 @Composable
 fun LogoutConfirmationDialog(
@@ -41,7 +41,7 @@ fun LogoutConfirmationDialog(
 
         title = {
             Text(
-                text = "Log out",
+                text = if (isLoading) "Logging out" else "Log out",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -55,25 +55,25 @@ fun LogoutConfirmationDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 12.dp),
+                        .padding(vertical = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
 
                     CircularProgressIndicator(
                         color = DarkAqua,
-                        strokeWidth = 3.dp
+                        strokeWidth = 3.5.dp
                     )
 
                     Text(
-                        text = "Logging out...",
+                        text = "Logging out of your account...",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Medium
                     )
 
                     Text(
-                        text = "Please wait.",
+                        text = "Please wait a moment.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -82,7 +82,7 @@ fun LogoutConfirmationDialog(
             } else {
 
                 Text(
-                    text = "Are you sure?",
+                    text = "Are you sure you want to log out of Dossierr?",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -97,7 +97,7 @@ fun LogoutConfirmationDialog(
                     onClick = onDismiss
                 ) {
                     Text(
-                        text = "Back",
+                        text = "Cancel",
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -113,8 +113,8 @@ fun LogoutConfirmationDialog(
                 ) {
                     Text(
                         text = "Yes, Log out",
-                        color = DarkAqua,
-                        fontWeight = FontWeight.SemiBold
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }

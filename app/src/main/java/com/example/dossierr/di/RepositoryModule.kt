@@ -94,4 +94,14 @@ abstract class RepositoryModule {
     abstract fun bindMediaRepository(
         implementation: MediaRepositoryImpl
     ): MediaRepository
+
+    // =================================================
+    // Notification Repository
+    // =================================================
+
+    @Binds
+    @Singleton
+    abstract fun bindNotificationRepository(
+        implementation: com.example.dossierr.data.repository.NotificationRepositoryImpl
+    ): com.example.dossierr.domain.repository.NotificationRepository
 }

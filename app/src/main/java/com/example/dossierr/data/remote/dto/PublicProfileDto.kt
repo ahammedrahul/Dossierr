@@ -13,6 +13,6 @@ data class PublicProfileDto(
     @SerialName("bio") val bio: String? = null,
     @SerialName("location") val location: String? = null,
     @SerialName("profession") val profession: String? = null,
-    @SerialName("skills") val skills: List<String> = emptyList(),
+    @SerialName("skills") val skills: List<String>? = emptyList(),
     @SerialName("experience_level") val experienceLevel: String? = null
 )

@@ -21,15 +21,15 @@ fun LoginHeader() {
 
     val darkAquaGradient = Brush.horizontalGradient(
         colors = listOf(
-            MaterialTheme.colorScheme.primary,
-            MaterialTheme.colorScheme.tertiary,
-            MaterialTheme.colorScheme.secondary
-        )
+            Color(0xFF005C97),
+            Color(0xFF0083B0),
+            Color(0xFF00B4DB),
+        ),
     )
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -38,21 +38,14 @@ fun LoginHeader() {
             text = "DOSSIERR",
             style = MaterialTheme.typography.headlineLarge.merge(
                 TextStyle(
-                    brush = darkAquaGradient
-                )
+                    brush = darkAquaGradient,
+                ),
             ),
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = "Build Your Professional Identity",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-
-        Spacer(modifier = Modifier.height(36.dp))
+        Spacer(modifier = Modifier.height(16.dp))
     }
 }
+
 

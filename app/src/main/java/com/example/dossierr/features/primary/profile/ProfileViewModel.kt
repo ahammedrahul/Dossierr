@@ -38,7 +38,9 @@ class ProfileViewModel @Inject constructor(
             }
 
             val result = userRepository.getCurrentUser()
-            val linkedCount = userRepository.getLinkedPeopleCount().getOrDefault(0)
+            val linkedPeopleCount = userRepository.getLinkedPeopleCount().getOrDefault(0)
+            val recentLinkedUsers = userRepository.getRecentLinkedUsers().getOrDefault(emptyList())
+            val linkedPeopleAvatars = recentLinkedUsers.mapNotNull { it.avatarUrl }
 
             result.fold(
                 onSuccess = { user ->
@@ -68,7 +70,10 @@ class ProfileViewModel @Inject constructor(
                             experienceLevel = user.experienceLevel,
                             email = user.email,
                             createdAt = user.createdAt,
-                            syncedCount = linkedCount
+                            syncedCount = linkedPeopleCount,
+                            linkedPeopleCount = linkedPeopleCount,
+                            linkedPeopleAvatars = linkedPeopleAvatars,
+                            recentLinkedUsers = recentLinkedUsers
                         )
                     }
                 },

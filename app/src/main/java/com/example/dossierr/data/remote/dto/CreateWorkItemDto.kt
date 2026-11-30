@@ -90,7 +90,7 @@ data class CreateWorkItemDto(
      * text[]
      */
     @SerialName("technologies")
-    val technologies: List<String> = emptyList(),
+    val technologies: List<String>? = emptyList(),
 
 
     // =================================================

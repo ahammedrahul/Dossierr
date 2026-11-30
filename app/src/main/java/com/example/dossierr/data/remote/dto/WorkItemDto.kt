@@ -95,7 +95,7 @@ data class WorkItemDto(
      * ]
      */
     @SerialName("technologies")
-    val technologies: List<String> = emptyList(),
+    val technologies: List<String>? = emptyList(),
 
 
     // =================================================

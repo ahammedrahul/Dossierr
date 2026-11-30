@@ -7,6 +7,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +24,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.FolderSpecial
 import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Work
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -241,19 +243,60 @@ fun WorkSection(
     }
 
 
-    if (visibleWorkItems.isEmpty()) {
-        if (!isOwner) return
-        WorkEmptyState(
-            title = title,
-            onAddWorkClick = onAddWorkClick,
-            modifier = modifier
-        )
-    } else {
-        Column(
-            modifier = modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            if (isJournalismLayout) {
+    if (!isOwner && visibleWorkItems.isEmpty()) return
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        // =====================================================
+        // Section Header (matches Certificates / Education)
+        // =====================================================
+        if (!isJournalismLayout) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Work,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = title,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 8.dp),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                if (isOwner && visibleWorkItems.isNotEmpty()) {
+                    TextButton(
+                        onClick = onAddWorkClick,
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                    ) {
+                        Text(
+                            text = "Add Project +",
+                            color = Color(0xFF00B4D8),
+                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+            }
+        }
+
+        if (visibleWorkItems.isEmpty()) {
+            WorkEmptyState(
+                title = title,
+                onAddWorkClick = onAddWorkClick
+            )
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (isJournalismLayout) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -309,41 +352,43 @@ fun WorkSection(
                 }
             }
 
-            AdaptiveWorkItemsLayout(
-                workItems = workItemsToShow,
-                isOwner = isOwner,
-                profession = profession,
-                onWorkItemClick = onWorkItemClick,
-                onLikeClick = onLikeClick,
-                onRepositoryClick = onRepositoryClick,
-                onExternalLinkClick = onExternalLinkClick,
-                onUpdateWorkClick = onUpdateWorkClick,
-                onDeleteWorkClick = { workItem ->
-                    if (isOwner) {
-                        workItemPendingDelete = workItem
+                AdaptiveWorkItemsLayout(
+                    workItems = workItemsToShow,
+                    isOwner = isOwner,
+                    profession = profession,
+                    onWorkItemClick = onWorkItemClick,
+                    onLikeClick = onLikeClick,
+                    onRepositoryClick = onRepositoryClick,
+                    onExternalLinkClick = onExternalLinkClick,
+                    onUpdateWorkClick = onUpdateWorkClick,
+                    onDeleteWorkClick = { workItem ->
+                        if (isOwner) {
+                            workItemPendingDelete = workItem
+                        }
                     }
-                }
-            )
+                )
 
-            if (isOwner) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(onClick = onAddWorkClick) {
-                        Icon(
-                            imageVector = Icons.Outlined.Add,
-                            contentDescription = "Add $title",
-                            tint = DarkAquaSecondary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "Add $title",
-                            color = DarkAquaSecondary,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        )
+                // "Add" button only for journalism layout (non-journalism uses header button)
+                if (isOwner && isJournalismLayout) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = onAddWorkClick) {
+                            Icon(
+                                imageVector = Icons.Outlined.Add,
+                                contentDescription = "Add $title",
+                                tint = DarkAquaSecondary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Add $title",
+                                color = DarkAquaSecondary,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            )
+                        }
                     }
                 }
             }

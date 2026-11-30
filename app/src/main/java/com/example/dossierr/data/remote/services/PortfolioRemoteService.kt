@@ -24,6 +24,25 @@ class PortfolioRemoteService @Inject constructor(
             parameters = buildJsonObject { put("target_user_id", targetUserId) }
         ).decodeAs<Int>()
 
+    suspend fun likePortfolio(portfolioId: String, targetUserId: String): Int {
+        return runCatching {
+            postgrest.rpc(
+                function = "record_portfolio_like",
+                parameters = buildJsonObject {
+                    put("target_portfolio_id", portfolioId)
+                    put("target_user_id", targetUserId)
+                }
+            ).decodeAs<Int>()
+        }.getOrElse {
+            runCatching {
+                postgrest.rpc(
+                    function = "like_portfolio",
+                    parameters = buildJsonObject { put("target_user_id", targetUserId) }
+                ).decodeAs<Int>()
+            }.getOrElse { -1 }
+        }
+    }
+
     // =================================================
     // Get Current User Portfolio
     // =================================================

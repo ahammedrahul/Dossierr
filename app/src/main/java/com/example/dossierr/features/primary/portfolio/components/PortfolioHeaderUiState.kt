@@ -1,5 +1,6 @@
 package com.example.dossierr.features.primary.portfolio.components
 
+import com.example.dossierr.domain.model.PublicUserSummary
 import com.example.dossierr.domain.model.portfolio.PortfolioLevel
 
 /**
@@ -90,6 +91,12 @@ data class PortfolioHeaderUiState(
     val totalLikes: Int,
 
     val isLiked: Boolean = false,
+
+    val linkedPeopleCount: Int = 0,
+
+    val linkedPeopleAvatars: List<String> = emptyList(),
+
+    val recentLinkedUsers: List<PublicUserSummary> = emptyList(),
 
     // =================================================
     // Images

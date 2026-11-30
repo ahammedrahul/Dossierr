@@ -7,10 +7,13 @@ import com.example.dossierr.domain.model.CategoryPreference
 import com.example.dossierr.domain.model.Portfolio
 import com.example.dossierr.domain.model.PortfolioSectionType
 import com.example.dossierr.domain.model.Profession
+import com.example.dossierr.domain.model.WorkItem
 import com.example.dossierr.domain.model.WorkItemType
+import com.example.dossierr.domain.model.ProfileLinkStatus
 import com.example.dossierr.domain.model.User
 
 import com.example.dossierr.domain.repository.EducationRepository
+import com.example.dossierr.domain.repository.NotificationRepository
 import com.example.dossierr.domain.repository.PortfolioRepository
 import com.example.dossierr.domain.repository.UserRepository
 import com.example.dossierr.domain.repository.WorkRepository
@@ -62,8 +65,7 @@ class PortfolioViewModel @Inject constructor(
 
 
     private val workRepository: WorkRepository,
-
-
+    private val notificationRepository: NotificationRepository
 ) : ViewModel() {
 
 
@@ -81,6 +83,21 @@ class PortfolioViewModel @Inject constructor(
 
     val uiState: StateFlow<PortfolioUiState> =
         _uiState.asStateFlow()
+
+    private val busyLikeWorkIds = mutableSetOf<String>()
+
+    private suspend fun populateWorkInteractions(rawWork: List<WorkItem>): List<WorkItem> {
+        if (rawWork.isEmpty()) return rawWork
+        val ids = rawWork.map { it.id }.toSet()
+        val interactions = workRepository.getWorkItemInteractions(ids)
+            .getOrDefault(emptyList())
+            .associateBy { it.workItemId }
+        return rawWork.map { work ->
+            interactions[work.id]?.let { interaction ->
+                work.copy(isLiked = interaction.isLiked)
+            } ?: work
+        }
+    }
 
 
     // =================================================
@@ -219,9 +236,12 @@ class PortfolioViewModel @Inject constructor(
 
                     _uiState.update { it.copy(user = user) }
                     if (targetUserId != null) {
-                        val sentRequests = userRepository.getLocallySentLinkRequestIds().getOrDefault(emptySet())
-                        if (targetUserId in sentRequests) {
-                            _uiState.update { it.copy(linkRequestSent = true) }
+                        val currentLinkStatus = userRepository.getLinkStatus(targetUserId).getOrDefault(ProfileLinkStatus.NOT_LINKED)
+                        _uiState.update {
+                            it.copy(
+                                linkStatus = currentLinkStatus,
+                                linkRequestSent = (currentLinkStatus != ProfileLinkStatus.NOT_LINKED)
+                            )
                         }
                     }
 
@@ -282,7 +302,7 @@ class PortfolioViewModel @Inject constructor(
 // Work / Projects
 // -------------------------------------
 
-                        val workItems =
+                        val rawWorkItems =
                             workRepository
                                 .getPortfolioWork(
                                     portfolioId =
@@ -291,6 +311,7 @@ class PortfolioViewModel @Inject constructor(
                                 .getOrElse {
                                     emptyList()
                                 }
+                        val workItems = populateWorkInteractions(rawWorkItems)
 
 
                         val linkedPeopleCount =
@@ -299,6 +320,25 @@ class PortfolioViewModel @Inject constructor(
                             } else {
                                 0
                             }
+
+                        val recentLinkedUsers =
+                            if (targetUserId == null) {
+                                userRepository.getRecentLinkedUsers().getOrDefault(emptyList())
+                            } else {
+                                emptyList()
+                            }
+
+                        val linkedPeopleAvatars = recentLinkedUsers.mapNotNull { it.avatarUrl }
+
+                        val currentLinkStatus =
+                            if (targetUserId != null) {
+                                userRepository.getLinkStatus(targetUserId).getOrDefault(ProfileLinkStatus.NOT_LINKED)
+                            } else {
+                                ProfileLinkStatus.NOT_LINKED
+                            }
+
+                        val isPortfolioLiked =
+                            userRepository.isPortfolioLiked(portfolio.id).getOrDefault(false)
 
                         // -------------------------------------
                         // Update State
@@ -337,7 +377,11 @@ class PortfolioViewModel @Inject constructor(
 
                                 errorMessage = null,
                                 linkedPeopleCount = linkedPeopleCount,
-                                linkRequestSent = false
+                                linkedPeopleAvatars = linkedPeopleAvatars,
+                                recentLinkedUsers = recentLinkedUsers,
+                                linkStatus = currentLinkStatus,
+                                linkRequestSent = (currentLinkStatus != ProfileLinkStatus.NOT_LINKED),
+                                isPortfolioLiked = isPortfolioLiked
                             )
                         }
 
@@ -505,10 +549,12 @@ class PortfolioViewModel @Inject constructor(
             _uiState.update { it.copy(isSendingLinkRequest = true) }
             userRepository.sendLinkRequest(targetUserId).fold(
                 onSuccess = { created ->
+                    userRepository.setLinkStatus(targetUserId, ProfileLinkStatus.LINKING)
                     _uiState.update {
                         it.copy(
                             isSendingLinkRequest = false,
                             linkRequestSent = true,
+                            linkStatus = ProfileLinkStatus.LINKING,
                             linkRequestMessage = if (created) {
                                 "Link request sent."
                             } else {
@@ -844,36 +890,130 @@ class PortfolioViewModel @Inject constructor(
     fun togglePortfolioLike() {
         val state = _uiState.value
         val currentPortfolio = state.portfolio ?: return
-        if (state.isPortfolioLiked) return
-        val isLiked = true
-        val updatedLikes = currentPortfolio.totalLikes + 1
+        val shouldLike = !state.isPortfolioLiked
+        val updatedLikes = (currentPortfolio.totalLikes + if (shouldLike) 1 else -1).coerceAtLeast(0)
         val updatedPortfolio = currentPortfolio.copy(totalLikes = updatedLikes)
 
         _uiState.update {
             it.copy(
-                isPortfolioLiked = isLiked,
+                isPortfolioLiked = shouldLike,
                 portfolio = updatedPortfolio
             )
         }
 
         viewModelScope.launch {
-            try {
-                portfolioRepository.updatePortfolio(updatedPortfolio)
-            } catch (_: Exception) {}
+            userRepository.setPortfolioLiked(currentPortfolio.id, shouldLike)
+            portfolioRepository.likePortfolio(currentPortfolio.id, currentPortfolio.userId).fold(
+                onSuccess = { newCount ->
+                    if (newCount >= 0) {
+                        _uiState.update { current ->
+                            current.portfolio?.let { p ->
+                                current.copy(portfolio = p.copy(totalLikes = newCount))
+                            } ?: current
+                        }
+                    }
+                },
+                onFailure = {
+                    try {
+                        portfolioRepository.updatePortfolio(updatedPortfolio)
+                    } catch (_: Exception) {}
+                }
+            )
+            if (shouldLike) {
+                val ownerUserId = currentPortfolio.userId
+                val currentUserId = userRepository.getCurrentUser().getOrNull()?.id
+                if (ownerUserId.isNotBlank() && ownerUserId != currentUserId) {
+                    val senderName = userRepository.getCurrentUser().getOrNull()?.let { user ->
+                        user.fullName.ifBlank { "@${user.username}" }
+                    } ?: "Someone"
+                    notificationRepository.sendNotification(
+                        recipientUserId = ownerUserId,
+                        type = "LIKE_PROFILE",
+                        title = "Portfolio Liked",
+                        message = "$senderName liked your portfolio",
+                        targetId = currentPortfolio.id
+                    )
+                }
+            }
         }
     }
 
     fun toggleWorkLike(workItemId: String) {
+        if (workItemId in busyLikeWorkIds) return
+        val currentWork = _uiState.value.workItems.firstOrNull { it.id == workItemId } ?: return
+        val shouldLike = !currentWork.isLiked
+        val newTotalLikes = (currentWork.totalLikes + if (shouldLike) 1 else -1).coerceAtLeast(0)
+
+        busyLikeWorkIds.add(workItemId)
+
         _uiState.update { state ->
             state.copy(
                 workItems = state.workItems.map { workItem ->
                     if (workItem.id == workItemId) {
-                        if (workItem.isLiked) workItem else workItem.copy(
-                            isLiked = true,
-                            totalLikes = workItem.totalLikes + 1
+                        workItem.copy(
+                            isLiked = shouldLike,
+                            totalLikes = newTotalLikes
                         )
                     } else {
                         workItem
+                    }
+                }
+            )
+        }
+
+        viewModelScope.launch {
+            workRepository.setWorkLike(workItemId, shouldLike).fold(
+                onSuccess = { count ->
+                    busyLikeWorkIds.remove(workItemId)
+                    _uiState.update { state ->
+                        state.copy(
+                            workItems = state.workItems.map { workItem ->
+                                if (workItem.id == workItemId) {
+                                    workItem.copy(totalLikes = count)
+                                } else {
+                                    workItem
+                                }
+                            }
+                        )
+                    }
+                    if (shouldLike) {
+                        val ownerUserId = _uiState.value.portfolio?.userId ?: currentWork.userId
+                        val currentUserId = userRepository.getCurrentUser().getOrNull()?.id
+                        if (ownerUserId.isNotBlank() && ownerUserId != currentUserId) {
+                            val senderName = userRepository.getCurrentUser().getOrNull()?.let { user ->
+                                user.fullName.ifBlank { "@${user.username}" }
+                            } ?: "Someone"
+                            val projectTitle = currentWork.title.takeIf { it.isNotBlank() }
+                            val notifMessage = if (projectTitle != null) {
+                                "$senderName liked your project '$projectTitle'"
+                            } else {
+                                "$senderName liked your project"
+                            }
+                            notificationRepository.sendNotification(
+                                recipientUserId = ownerUserId,
+                                type = "LIKE_PROJECT",
+                                title = "Project Liked",
+                                message = notifMessage,
+                                targetId = workItemId
+                            )
+                        }
+                    }
+                },
+                onFailure = {
+                    busyLikeWorkIds.remove(workItemId)
+                    _uiState.update { state ->
+                        state.copy(
+                            workItems = state.workItems.map { workItem ->
+                                if (workItem.id == workItemId) {
+                                    workItem.copy(
+                                        isLiked = currentWork.isLiked,
+                                        totalLikes = currentWork.totalLikes
+                                    )
+                                } else {
+                                    workItem
+                                }
+                            }
+                        )
                     }
                 }
             )
@@ -919,8 +1059,8 @@ class PortfolioViewModel @Inject constructor(
                 // Success
                 // -----------------------------------------
 
-                .onSuccess { workItems ->
-
+                .onSuccess { rawWorkItems ->
+                    val workItems = populateWorkInteractions(rawWorkItems)
                     _uiState.update { currentState ->
 
                         currentState.copy(

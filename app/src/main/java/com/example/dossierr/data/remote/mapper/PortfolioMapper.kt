@@ -95,20 +95,20 @@ fun PortfolioDto.toDomain(): Portfolio {
         // =================================================
 
         skills =
-            skills,
+            skills.orEmpty(),
 
         // =================================================
         // Portfolio Sections
         // =================================================
 
         enabledSections =
-            enabledSections.mapNotNull { value ->
+            enabledSections.orEmpty().mapNotNull { value ->
 
                 value.toPortfolioSectionTypeOrNull()
             },
 
         sectionOrder =
-            sectionOrder.mapNotNull { value ->
+            sectionOrder.orEmpty().mapNotNull { value ->
 
                 value.toPortfolioSectionTypeOrNull()
             },

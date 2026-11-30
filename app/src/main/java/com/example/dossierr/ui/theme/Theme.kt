@@ -1,15 +1,10 @@
 package com.example.dossierr.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 
 private val DarkColorScheme = darkColorScheme(
@@ -17,15 +12,21 @@ private val DarkColorScheme = darkColorScheme(
     onPrimary = Color.White,
     primaryContainer = Color(0xFF004D57),
     onPrimaryContainer = Color(0xFFB2EBF2),
-    secondary = Color(0xFFB2CBD0),
-    tertiary = Color(0xFFFFB4A9),
+    secondary = Color(0xFF0083B0),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFF004D57),
+    onSecondaryContainer = Color(0xFFB2EBF2),
+    tertiary = Color(0xFF00B4DB),
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFF005C97),
+    onTertiaryContainer = Color(0xFFE0F7FA),
     background = Color(0xFF111416),
     onBackground = Color(0xFFE1E3E5),
     surface = Color(0xFF191D1F),
     onSurface = Color(0xFFE1E3E5),
-    surfaceVariant = Color(0xFF3F484A),
-    onSurfaceVariant = Color(0xFFC0C9CB),
-    outline = Color(0xFF899395)
+    surfaceVariant = Color(0xFF263238),
+    onSurfaceVariant = Color(0xFFB0BEC5),
+    outline = Color(0xFF78909C)
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -33,8 +34,14 @@ private val LightColorScheme = lightColorScheme(
     onPrimary = Color.White,
     primaryContainer = Color(0xFFE0F7FA),
     onPrimaryContainer = Color(0xFF00363D),
-    secondary = Color(0xFF4A6267),
-    tertiary = Color(0xFF825149),
+    secondary = Color(0xFF0083B0),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE0F7FA),
+    onSecondaryContainer = Color(0xFF00363D),
+    tertiary = Color(0xFF00B4DB),
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFB2EBF2),
+    onTertiaryContainer = Color(0xFF00252A),
     background = Color(0xFFF7FAFB),
     onBackground = Color(0xFF171D1E),
     surface = Color(0xFFF7FAFB),
@@ -47,19 +54,11 @@ private val LightColorScheme = lightColorScheme(
 @Composable
 fun DossierrTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = false,
+    @Suppress("UNUSED_PARAMETER") dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
+    // Pure Aqua theme — dynamic wallpaper color is disabled to prevent system purple tones
+    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
 
     MaterialTheme(
         colorScheme = colorScheme,

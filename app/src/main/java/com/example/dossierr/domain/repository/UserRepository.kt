@@ -3,6 +3,7 @@ package com.example.dossierr.domain.repository
 import com.example.dossierr.domain.model.User
 import com.example.dossierr.domain.model.PublicUserSummary
 import com.example.dossierr.domain.model.IncomingLinkRequest
+import com.example.dossierr.domain.model.ProfileLinkStatus
 import kotlinx.coroutines.flow.Flow
 
 interface UserRepository {
@@ -44,6 +45,18 @@ interface UserRepository {
     suspend fun respondToLinkRequest(requestId: String, accept: Boolean): Result<Unit>
 
     suspend fun getLinkedPeopleCount(): Result<Int>
+
+    suspend fun getRecentLinkedUserAvatars(): Result<List<String>>
+
+    suspend fun getRecentLinkedUsers(): Result<List<PublicUserSummary>>
+
+    suspend fun getLinkStatus(targetUserId: String): Result<ProfileLinkStatus>
+
+    suspend fun setLinkStatus(targetUserId: String, status: ProfileLinkStatus): Result<Unit>
+
+    suspend fun isPortfolioLiked(portfolioId: String): Result<Boolean>
+
+    suspend fun setPortfolioLiked(portfolioId: String, liked: Boolean): Result<Unit>
 
     /**
      * Observes the current user's profile.

@@ -29,10 +29,37 @@ class CertificateRemoteService @Inject constructor(
     }
 
     suspend fun getCertificates(userId: String): List<CertificateDto> =
-        postgrest.from(TABLE).select {
-            filter { eq("user_id", userId) }
-            order("created_at", Order.DESCENDING)
-        }.decodeList()
+        runCatching {
+            val direct = postgrest.from(TABLE).select {
+                filter { eq("user_id", userId) }
+                order("created_at", Order.DESCENDING)
+            }.decodeList<CertificateDto>()
+            direct.ifEmpty { fetchCertificatesViaRpc(userId) }
+        }.getOrElse {
+            fetchCertificatesViaRpc(userId)
+        }
+
+    private suspend fun fetchCertificatesViaRpc(userId: String): List<CertificateDto> =
+        runCatching {
+            postgrest.rpc(
+                function = "get_user_certificates",
+                parameters = buildJsonObject { put("target_user_id", userId) }
+            ).decodeList<CertificateDto>()
+        }.getOrElse {
+            runCatching {
+                postgrest.rpc(
+                    function = "get_public_certificates",
+                    parameters = buildJsonObject { put("target_user_id", userId) }
+                ).decodeList<CertificateDto>()
+            }.getOrElse {
+                runCatching {
+                    postgrest.rpc(
+                        function = "get_user_certificates",
+                        parameters = buildJsonObject { put("user_id", userId) }
+                    ).decodeList<CertificateDto>()
+                }.getOrElse { emptyList() }
+            }
+        }
 
     suspend fun getCertificate(id: String, userId: String): CertificateDto? =
         postgrest.from(TABLE).select {
@@ -106,7 +133,15 @@ class CertificateRemoteService @Inject constructor(
         }
 
     suspend fun signedImageUrl(path: String): String =
-        supabaseClient.storage.from(BUCKET).createSignedUrl(path, expiresIn = kotlin.time.Duration.parse("30m"))
+        if (path.isBlank()) ""
+        else if (path.startsWith("http://", ignoreCase = true) || path.startsWith("https://", ignoreCase = true)) path
+        else runCatching {
+            supabaseClient.storage.from(BUCKET).createSignedUrl(path, expiresIn = kotlin.time.Duration.parse("30m"))
+        }.getOrElse {
+            runCatching {
+                supabaseClient.storage.from(BUCKET).publicUrl(path)
+            }.getOrDefault(path)
+        }
 
     suspend fun deleteImage(path: String) {
         if (path.isNotBlank()) supabaseClient.storage.from(BUCKET).delete(path)

@@ -1,28 +1,26 @@
 package com.example.dossierr.core.ui.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.WorkOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.dossierr.app.navigation.Routes
 
@@ -49,7 +47,7 @@ private val bottomBarItems = listOf(
         unselectedIcon = Icons.Outlined.Home
     ),
     BottomBarItem(
-        route = null,
+        route = Routes.SEARCH,
         title = "Search",
         selectedIcon = Icons.Filled.Search,
         unselectedIcon = Icons.Outlined.Search
@@ -80,12 +78,13 @@ fun AppBottomBar(
     profileAvatarUrl: String? = null,
     modifier: Modifier = Modifier
 ) {
-    val activeColor = MaterialTheme.colorScheme.primary
+    val activeColor = Color(0xFF0083B0)
     val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val indicatorColor = MaterialTheme.colorScheme.secondaryContainer
 
     NavigationBar(
-        modifier = modifier.fillMaxWidth().shadow(4.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(56.dp),
         containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp
     ) {
@@ -95,38 +94,29 @@ fun AppBottomBar(
             NavigationBarItem(
                 selected = isSelected,
                 onClick = {
-                    if (item.route == null) {
+                    if (item.route == Routes.SEARCH) {
                         onSearchClick()
-                    } else if (!isSelected) {
+                    } else if (item.route != null && !isSelected) {
                         onNavigate(item.route)
                     }
                 },
                 icon = {
                     val avatar = if (item.route == Routes.PROFILE) profileAvatarFor(profileAvatarUrl) else null
                     if (avatar != null) {
-                        BuiltInProfileAvatar(option = avatar, size = 24.dp)
+                        BuiltInProfileAvatar(option = avatar, size = 26.dp)
                     } else {
                         Icon(
                             imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
                             contentDescription = item.title,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(26.dp)
                         )
                     }
-                },
-                label = {
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                    )
                 },
                 alwaysShowLabel = false,
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = activeColor,
-                    selectedTextColor = activeColor,
-                    indicatorColor = indicatorColor,
-                    unselectedIconColor = inactiveColor,
-                    unselectedTextColor = inactiveColor
+                    indicatorColor = Color.Transparent,
+                    unselectedIconColor = inactiveColor
                 )
             )
         }

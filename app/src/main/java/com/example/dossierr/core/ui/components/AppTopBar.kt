@@ -35,7 +35,7 @@ fun AppTopBar(
     modifier: Modifier = Modifier
 ) {
     // Moves all top-bar content slightly toward the bottom.
-    val contentVerticalOffset = 5.dp
+    val contentVerticalOffset = 10.dp
 
     TopAppBar(
         modifier = modifier.fillMaxWidth().shadow(4.dp).height(72.dp),

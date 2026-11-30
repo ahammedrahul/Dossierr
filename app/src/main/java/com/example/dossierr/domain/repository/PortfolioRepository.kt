@@ -10,6 +10,8 @@ interface PortfolioRepository {
 
     suspend fun recordPortfolioView(targetUserId: String): Result<Int>
 
+    suspend fun likePortfolio(portfolioId: String, targetUserId: String): Result<Int>
+
     suspend fun createPortfolio(
         portfolio: Portfolio
     ): Result<Portfolio>

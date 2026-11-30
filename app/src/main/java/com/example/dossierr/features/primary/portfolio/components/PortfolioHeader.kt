@@ -20,21 +20,28 @@ import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.automirrored.outlined.Article
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.PeopleAlt
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,9 +61,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.dossierr.domain.model.PublicUserSummary
 import com.example.dossierr.features.primary.shared.media.ImageAction
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -70,7 +79,7 @@ import androidx.compose.material3.ButtonDefaults
 // =====================================================
 
 private val ColorCoverPlaceholder = Color(0xFFE8F4F8)
-private val ColorAvatarRing = Color.White
+private val ColorAvatarRing = Color.Black
 private val ColorAvatarPlaceholder = Color(0xFFE0E0E0)
 private val ColorEditBadgeBg = Color(0xFF005B7F)
 private val ColorEditBadgeBgSmall = Color(0xFF0083B0)
@@ -150,18 +159,15 @@ fun PortfolioHeader(
 
     onProfileAction: (ImageAction) -> Unit,
 
-
-    /**
-     * True while the portfolio profile image is being deleted.
-     */
     isDeletingProfileImage: Boolean = false,
 
-    /**
-     * True while the portfolio cover image is being deleted.
-     */
     isDeletingCoverImage: Boolean = false,
 
     onLikeClick: () -> Unit = {},
+
+    onLinkedPeopleClick: () -> Unit = {},
+
+    onShareClick: () -> Unit = {},
 
     modifier: Modifier = Modifier
 ) {
@@ -204,13 +210,16 @@ fun PortfolioHeader(
                 isDeletingProfileImage,
 
             isDeletingCoverImage =
-                isDeletingCoverImage
+                isDeletingCoverImage,
+
+            onShareClick =
+                onShareClick
         )
 
 
         Spacer(
             modifier =
-                Modifier.height(14.dp)
+                Modifier.height(6.dp)
         )
 
 
@@ -219,91 +228,45 @@ fun PortfolioHeader(
         // =================================================
 
         IdentitySection(
-
-            fullName =
-                uiState.fullName,
-
-            professionalHeadline =
-                uiState.professionalHeadline,
-
-            organization =
-                uiState.organization,
-
-            location =
-                uiState.location,
-
+            fullName = uiState.fullName,
+            professionalHeadline = uiState.professionalHeadline,
+            organization = uiState.organization,
+            location = uiState.location,
         )
 
-
-        Spacer(
-            modifier =
-                Modifier.height(16.dp)
-        )
-
-
-        // =================================================
-        // About Section
-        // =================================================
-
-        AboutSection(
-            about =
-                uiState.about
-        )
-
-
-        Spacer(
-            modifier =
-                Modifier.height(14.dp)
-        )
-
+        Spacer(modifier = Modifier.height(12.dp))
 
         // =================================================
         // Availability Status Chips
         // =================================================
 
-        StatusSection(
-
-            isOpenToWork =
-                uiState.isOpenToWork,
-
-            isAvailableForFreelance =
-                uiState.isAvailableForFreelance
-        )
-
-
-        if (
-            uiState.isOpenToWork ||
-            uiState.isAvailableForFreelance
-        ) {
-
-            Spacer(
-                modifier =
-                    Modifier.height(16.dp)
+        if (uiState.isOpenToWork || uiState.isAvailableForFreelance) {
+            StatusSection(
+                isOpenToWork = uiState.isOpenToWork,
+                isAvailableForFreelance = uiState.isAvailableForFreelance
             )
+            Spacer(modifier = Modifier.height(12.dp))
         }
 
-
         // =================================================
-        // Statistics Cards
+        // Portfolio Summary Card (About + Stats + Linked With)
         // =================================================
 
-        StatisticsSection(
-
-            totalViews =
-                uiState.totalViews,
-
-            totalLikes =
-                uiState.totalLikes,
-
+        PortfolioSummaryCard(
+            about = uiState.about,
+            totalViews = uiState.totalViews,
+            totalLikes = uiState.totalLikes,
             isLiked = uiState.isLiked,
-
-            onLikeClick = onLikeClick.takeUnless { uiState.isOwner }
+            linkedPeopleCount = uiState.linkedPeopleCount,
+            linkedPeopleAvatars = uiState.linkedPeopleAvatars,
+            recentLinkedUsers = uiState.recentLinkedUsers,
+            onLikeClick = onLikeClick,
+            onLinkedPeopleClick = onLinkedPeopleClick
         )
-
 
         Spacer(
             modifier =
-                Modifier.height(16.dp)
+                Modifier.height(12.dp)
         )
     }
 }
@@ -321,7 +284,8 @@ private fun HeaderImageStack(
     onCoverAction: (ImageAction) -> Unit,
     onProfileAction: (ImageAction) -> Unit,
     isDeletingProfileImage: Boolean,
-    isDeletingCoverImage: Boolean
+    isDeletingCoverImage: Boolean,
+    onShareClick: () -> Unit
 ) {
     // Colors for the upgraded UI components
     val AquaAccent = Color(0xFF00BCD4)
@@ -409,95 +373,119 @@ private fun HeaderImageStack(
                 }
             }
 
-            // Cover Edit Button + Menu
-            if (isOwner && !isDeletingCoverImage) {
-                Box(
+            // Top Right Action Buttons (Share + Cover Edit)
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Share Button
+                Surface(
+                    shape = CircleShape,
+                    color = Color.Black.copy(alpha = 0.5f),
+                    shadowElevation = 3.dp,
                     modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(14.dp)
+                        .size(32.dp)
+                        .clickable { onShareClick() }
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = ColorEditBadgeBg,
-                        shadowElevation = 3.dp,
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clickable { showCoverMenu = true }
-                    ) {
+                    Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Outlined.Edit,
-                            contentDescription = "Edit Cover",
+                            imageVector = Icons.Outlined.Share,
+                            contentDescription = "Share",
                             tint = Color.White,
-                            modifier = Modifier
-                                .padding(7.dp)
-                                .size(14.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
+                }
 
-                    // =================================================
-                    // Cover Dropdown Menu
-                    // =================================================
-                    MaterialTheme(
-                        colorScheme = MaterialTheme.colorScheme.copy(
-                            surface = MaterialTheme.colorScheme.surface,
-                            onSurface = MaterialTheme.colorScheme.onSurface
-                        ),
-                        shapes = MaterialTheme.shapes.copy(
-                            extraSmall = RoundedCornerShape(16.dp)
-                        )
-                    ) {
-                        DropdownMenu(
-                            expanded = showCoverMenu,
-                            onDismissRequest = { showCoverMenu = false },
+                // Cover Edit Button + Menu
+                if (isOwner && !isDeletingCoverImage) {
+                    Box {
+                        Surface(
+                            shape = CircleShape,
+                            color = ColorEditBadgeBg,
+                            shadowElevation = 3.dp,
                             modifier = Modifier
-                                .background(MaterialTheme.colorScheme.surface)
-                                .width(180.dp)
+                                .size(32.dp)
+                                .clickable { showCoverMenu = true }
                         ) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = "Change image",
-                                        color = TextPrimary,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Edit,
-                                        contentDescription = null,
-                                        tint = AquaAccent
-                                    )
-                                },
-                                onClick = {
-                                    showCoverMenu = false
-                                    onCoverAction(ImageAction.CHANGE)
-                                }
-                            )
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Edit,
+                                    contentDescription = "Edit Cover",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
 
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = "Remove image",
-                                        color = RedDestructive,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Delete,
-                                        contentDescription = null,
-                                        tint = RedDestructive
-                                    )
-                                },
-                                onClick = {
-                                    showCoverMenu = false
-                                    if (!coverImageUrl.isNullOrBlank()) {
-                                        showRemoveCoverConfirmation = true
-                                    } else {
-                                        onCoverAction(ImageAction.REMOVE)
-                                    }
-                                }
+                        // =================================================
+                        // Cover Dropdown Menu
+                        // =================================================
+                        MaterialTheme(
+                            colorScheme = MaterialTheme.colorScheme.copy(
+                                surface = MaterialTheme.colorScheme.surface,
+                                onSurface = MaterialTheme.colorScheme.onSurface
+                            ),
+                            shapes = MaterialTheme.shapes.copy(
+                                extraSmall = RoundedCornerShape(16.dp)
                             )
+                        ) {
+                            DropdownMenu(
+                                expanded = showCoverMenu,
+                                onDismissRequest = { showCoverMenu = false },
+                                modifier = Modifier
+                                    .background(MaterialTheme.colorScheme.surface)
+                                    .width(180.dp)
+                            ) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = "Change image",
+                                            color = TextPrimary,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Edit,
+                                            contentDescription = null,
+                                            tint = AquaAccent
+                                        )
+                                    },
+                                    onClick = {
+                                        showCoverMenu = false
+                                        onCoverAction(ImageAction.CHANGE)
+                                    }
+                                )
+
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = "Remove image",
+                                            color = RedDestructive,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Delete,
+                                            contentDescription = null,
+                                            tint = RedDestructive
+                                        )
+                                    },
+                                    onClick = {
+                                        showCoverMenu = false
+                                        if (!coverImageUrl.isNullOrBlank()) {
+                                            showRemoveCoverConfirmation = true
+                                        } else {
+                                            onCoverAction(ImageAction.REMOVE)
+                                        }
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -817,26 +805,30 @@ private fun IdentitySection(
 
 
         // =================================================
-        // Full Name
+        // Full Name with Verified Badge
         // =================================================
 
-        Text(
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = fullName,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
 
-            text =
-                fullName,
+            Spacer(modifier = Modifier.width(6.dp))
 
-            style =
-                MaterialTheme.typography.titleMedium,
-
-            fontWeight =
-                FontWeight.Bold,
-
-            color =
-                MaterialTheme.colorScheme.onSurface,
-
-            textAlign =
-                TextAlign.Center
-        )
+            Icon(
+                imageVector = Icons.Default.Verified,
+                contentDescription = "Verified",
+                tint = Color(0xFF0083B0),
+                modifier = Modifier.size(18.dp)
+            )
+        }
 
 
         // =================================================
@@ -846,13 +838,13 @@ private fun IdentitySection(
         if (professionalHeadline.isNotBlank()) {
 
             Spacer(
-                modifier = Modifier.height(4.dp)
+                modifier = Modifier.height(2.dp)
             )
 
             Text(
                 text = professionalHeadline,
                 fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Normal,
                 color = Color(0xFF00B4D8),
                 textAlign = TextAlign.Center
             )
@@ -866,7 +858,7 @@ private fun IdentitySection(
         if (!organization.isNullOrBlank()) {
 
             Spacer(
-                modifier = Modifier.height(3.dp)
+                modifier = Modifier.height(2.dp)
             )
 
             Text(
@@ -886,7 +878,7 @@ private fun IdentitySection(
         if (!location.isNullOrBlank()) {
 
             Spacer(
-                modifier = Modifier.height(3.dp)
+                modifier = Modifier.height(2.dp)
             )
 
             Row(
@@ -908,72 +900,10 @@ private fun IdentitySection(
                 Text(
                     text = location,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Normal,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-        }
-    }
-}
-
-
-// =====================================================
-// About Section
-// =====================================================
-
-@Composable
-private fun AboutSection(
-    about: String
-) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isDarkTheme) MaterialTheme.colorScheme.surface.copy(alpha = 0.85f) else Color.White
-        ),
-        border = BorderStroke(
-            1.dp,
-            if (isDarkTheme) Color.White.copy(alpha = 0.14f) else Color(0xFFE2E8F0)
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 16.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.Article,
-                    contentDescription = null,
-                    tint = Color(0xFF0083B0),
-                    modifier = Modifier.size(22.dp)
-                )
-
-                Spacer(modifier = Modifier.width(10.dp))
-
-                Text(
-                    text = "About",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = about.ifBlank { "love to write" },
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                lineHeight = 20.sp
-            )
         }
     }
 }
@@ -985,262 +915,385 @@ private fun AboutSection(
 
 @Composable
 private fun StatusSection(
-
     isOpenToWork: Boolean,
-
     isAvailableForFreelance: Boolean
-
 ) {
-
-    if (
-        !isOpenToWork &&
-        !isAvailableForFreelance
-    ) {
-        return
-    }
-
+    if (!isOpenToWork && !isAvailableForFreelance) return
 
     Row(
-
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 24.dp),
-
-        horizontalArrangement =
-            Arrangement.Center,
-
-        verticalAlignment =
-            Alignment.CenterVertically
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-
-
         if (isOpenToWork) {
-
-            StatusChip(
-                text = "Open to Work"
-            )
+            StatusChip(text = "Open to Work")
         }
-
-
-        if (
-            isOpenToWork &&
-            isAvailableForFreelance
-        ) {
-
-            Spacer(
-                modifier =
-                    Modifier.width(8.dp)
-            )
+        if (isOpenToWork && isAvailableForFreelance) {
+            Spacer(modifier = Modifier.width(8.dp))
         }
-
-
         if (isAvailableForFreelance) {
-
-            StatusChip(
-                text =
-                    "Available for Freelance"
-            )
+            StatusChip(text = "Available for Freelance")
         }
     }
 }
 
-
-// =====================================================
-// Status Chip
-// =====================================================
-
 @Composable
-private fun StatusChip(
-    text: String
-) {
-
+private fun StatusChip(text: String) {
     Surface(
-
-        shape =
-            RoundedCornerShape(50.dp),
-
-        color =
-            ColorStatusOnlineBg
-    ) {
-
-        Row(
-
-            modifier =
-                Modifier.padding(
-                    horizontal = 12.dp,
-                    vertical = 6.dp
-                ),
-
-            verticalAlignment =
-                Alignment.CenterVertically
-        ) {
-
-            Box(
-
-                modifier = Modifier
-                    .size(6.dp)
-                    .background(
-                        ColorStatusOnlineDot,
-                        CircleShape
-                    )
-            )
-
-
-            Spacer(
-                modifier =
-                    Modifier.width(6.dp)
-            )
-
-
-            Text(
-
-                text =
-                    text,
-
-                style =
-                    MaterialTheme.typography.labelSmall,
-
-                fontWeight =
-                    FontWeight.Medium,
-
-                color =
-                    ColorStatusOnlineDot
-            )
-        }
-    }
-}
-
-
-// =====================================================
-// Statistics Section
-// =====================================================
-
-@Composable
-private fun StatisticsSection(
-    totalViews: Int,
-    totalLikes: Int,
-    isLiked: Boolean,
-    onLikeClick: (() -> Unit)?,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        StatisticCard(
-            modifier = Modifier.weight(1f),
-            icon = Icons.Outlined.Visibility,
-            value = totalViews,
-            label = "Views"
-        )
-
-        StatisticCard(
-            modifier = Modifier.weight(1f),
-            icon = Icons.Outlined.FavoriteBorder,
-            value = totalLikes,
-            label = "Likes",
-            isLiked = isLiked,
-            onLikeClick = onLikeClick
-        )
-    }
-}
-
-// =====================================================
-// Statistic Card
-// =====================================================
-
-@Composable
-private fun StatisticCard(
-    modifier: Modifier = Modifier,
-    icon: ImageVector,
-    value: Int,
-    label: String,
-    isLiked: Boolean = false,
-    onLikeClick: (() -> Unit)? = null
-) {
-
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val cardGradient = if (isDarkTheme) {
-        Brush.linearGradient(
-            listOf(
-                Color(0xFF003554).copy(alpha = 0.7f),
-                Color(0xFF006494).copy(alpha = 0.5f)
-            )
-        )
-    } else {
-        Brush.horizontalGradient(
-            listOf(
-                Color(0xFFE4F7FA),
-                Color(0xFFCEEEF6)
-            )
-        )
-    }
-
-    val cardModifier = if (onLikeClick != null) {
-        modifier
-            .shadow(
-                elevation = 2.dp,
-                shape = RoundedCornerShape(20.dp),
-                spotColor = Color(0xFF0083B0).copy(alpha = 0.15f)
-            )
-            .clip(RoundedCornerShape(20.dp))
-            .clickable(enabled = !isLiked) { onLikeClick() }
-    } else {
-        modifier
-            .shadow(
-                elevation = 2.dp,
-                shape = RoundedCornerShape(20.dp),
-                spotColor = Color(0xFF0083B0).copy(alpha = 0.15f)
-            )
-            .clip(RoundedCornerShape(20.dp))
-    }
-
-    Box(
-        modifier = cardModifier
-            .background(cardGradient, RoundedCornerShape(20.dp))
-            .border(
-                1.5.dp,
-                MaterialTheme.colorScheme.outlineVariant,
-                RoundedCornerShape(20.dp)
-            )
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+        shape = RoundedCornerShape(50.dp),
+        color = ColorStatusOnlineBg
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(30.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = if (isDarkTheme) 0.35f else 0.8f)),
-                contentAlignment = Alignment.Center
+                    .size(6.dp)
+                    .background(ColorStatusOnlineDot, CircleShape)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Medium,
+                color = ColorStatusOnlineDot
+            )
+        }
+    }
+}
+
+// =====================================================
+// Portfolio Summary Card (About + Stats + Linked With)
+// =====================================================
+
+@Composable
+private fun PortfolioSummaryCard(
+    about: String,
+    totalViews: Int,
+    totalLikes: Int,
+    isLiked: Boolean,
+    linkedPeopleCount: Int,
+    linkedPeopleAvatars: List<String>,
+    recentLinkedUsers: List<PublicUserSummary>,
+    onLikeClick: (() -> Unit)?,
+    onLinkedPeopleClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val primaryAqua = Color(0xFF0083B0)
+    val cardFill = if (isDarkTheme) {
+        MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
+    } else {
+        Color.White
+    }
+    val dividerColor = if (isDarkTheme) Color.White.copy(alpha = 0.08f) else Color(0xFFEFF4F8)
+
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = cardFill),
+        border = BorderStroke(
+            1.dp,
+            if (isDarkTheme) Color.White.copy(alpha = 0.12f) else Color(0xFFE2E8F0)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            // =================================================
+            // 1. ABOUT SECTION
+            // =================================================
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
-                Icon(
-                    imageVector = if (onLikeClick != null && isLiked) Icons.Filled.Favorite else icon,
-                    contentDescription = label,
-                    modifier = Modifier.size(16.dp),
-                    tint = if (onLikeClick != null && isLiked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(primaryAqua.copy(alpha = 0.10f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.Article,
+                            contentDescription = null,
+                            tint = primaryAqua,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(10.dp))
+
+                    Text(
+                        text = "ABOUT",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Text(
+                    text = about.ifBlank { "love to coding..." },
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    lineHeight = 20.sp,
+                    modifier = Modifier.padding(start = 42.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            // Horizontal Divider 1
+            HorizontalDivider(
+                color = dividerColor,
+                thickness = 1.dp
+            )
 
-            Column {
-                Text(
-                    text = value.toString(),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+            // =================================================
+            // 2. STATS SECTION (Views & Likes)
+            // =================================================
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Views (Left Half)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(primaryAqua.copy(alpha = 0.10f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Visibility,
+                                contentDescription = "Views",
+                                modifier = Modifier.size(18.dp),
+                                tint = primaryAqua
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = totalViews.toString(),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Views",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Normal,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                // Center Vertical Divider
+                VerticalDivider(
+                    modifier = Modifier.height(32.dp),
+                    color = dividerColor,
+                    thickness = 1.dp
                 )
-                Text(
-                    text = label,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Normal,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+
+                // Likes (Right Half)
+                val likeClickableModifier = if (onLikeClick != null) {
+                    Modifier.clickable { onLikeClick() }
+                } else {
+                    Modifier
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(likeClickableModifier)
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isLiked) Color(0xFFE53935).copy(alpha = 0.10f)
+                                    else primaryAqua.copy(alpha = 0.10f)
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                                contentDescription = "Likes",
+                                modifier = Modifier.size(18.dp),
+                                tint = if (isLiked) Color(0xFFE53935) else primaryAqua
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = totalLikes.toString(),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Likes",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Normal,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Horizontal Divider 2
+            HorizontalDivider(
+                color = dividerColor,
+                thickness = 1.dp
+            )
+
+            // =================================================
+            // 3. LINKED WITH SECTION
+            // =================================================
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onLinkedPeopleClick() }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(primaryAqua.copy(alpha = 0.10f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.PeopleAlt,
+                            contentDescription = null,
+                            tint = primaryAqua,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "Linked with",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                if (linkedPeopleCount > 0) {
+                    val countToDisplay = minOf(linkedPeopleCount, 2)
+                    val firstUser = recentLinkedUsers.firstOrNull()
+
+                    Surface(
+                        shape = RoundedCornerShape(50.dp),
+                        color = primaryAqua.copy(alpha = 0.08f),
+                        border = BorderStroke(1.dp, primaryAqua.copy(alpha = 0.18f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            // Initial / Avatar Circle
+                            val avatarUrl = firstUser?.avatarUrl ?: linkedPeopleAvatars.firstOrNull()
+                            Box(
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .clip(CircleShape)
+                                    .background(primaryAqua),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (!avatarUrl.isNullOrBlank()) {
+                                    AsyncImage(
+                                        model = avatarUrl,
+                                        contentDescription = "Linked User",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                } else {
+                                    val initial = firstUser?.fullName?.ifBlank { firstUser.username }?.take(1)?.uppercase() ?: "R"
+                                    Text(
+                                        text = initial,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                }
+                            }
+
+                            val nameToDisplay = if (linkedPeopleCount > 2) {
+                                "${firstUser?.fullName?.ifBlank { "@${firstUser.username}" } ?: "User"} +${linkedPeopleCount - 1} more"
+                            } else {
+                                recentLinkedUsers.take(countToDisplay).map { user ->
+                                    user.fullName.ifBlank { "@${user.username}" }
+                                }.filter { it.isNotBlank() }.joinToString(", ").ifBlank { "$linkedPeopleCount" }
+                            }
+
+                            Text(
+                                text = nameToDisplay,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = primaryAqua,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+
+                            Icon(
+                                imageVector = Icons.Outlined.ChevronRight,
+                                contentDescription = null,
+                                tint = primaryAqua,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                } else {
+                    Text(
+                        text = "0",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }

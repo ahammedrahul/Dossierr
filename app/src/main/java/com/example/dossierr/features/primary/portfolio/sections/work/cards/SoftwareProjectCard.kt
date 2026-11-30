@@ -14,17 +14,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,7 +50,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.dossierr.domain.model.WorkItem
-import com.example.dossierr.features.primary.portfolio.sections.work.components.WorkItemMenu
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -97,6 +104,7 @@ fun SoftwareProjectCard(
     // External Link
     // =================================================
 
+    @Suppress("UNUSED_PARAMETER")
     onExternalLinkClick: () -> Unit,
 
 
@@ -128,7 +136,9 @@ fun SoftwareProjectCard(
 
     val projectImage =
 
-        workItem.shortDescription
+        workItem.workImage?.takeIf {
+            it.isNotBlank()
+        } ?: workItem.shortDescription
             ?.takeIf {
 
                 it.startsWith("http://") ||
@@ -154,7 +164,7 @@ fun SoftwareProjectCard(
                 .fillMaxWidth()
                 .clip(
                     RoundedCornerShape(
-                        20.dp
+                        16.dp
                     )
                 )
                 .clickable(
@@ -163,18 +173,23 @@ fun SoftwareProjectCard(
 
         shape =
             RoundedCornerShape(
-                20.dp
+                16.dp
             ),
 
         colors =
             CardDefaults.cardColors(
                 containerColor =
-                    MaterialTheme.colorScheme.surfaceVariant
+                    MaterialTheme.colorScheme.surface
             ),
+
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+        ),
 
         elevation =
             CardDefaults.cardElevation(
-                defaultElevation = 0.dp
+                defaultElevation = 2.dp
             )
 
     ) {
@@ -197,10 +212,14 @@ fun SoftwareProjectCard(
                         .fillMaxWidth()
                         .height(180.dp)
                         .background(
-                            MaterialTheme.colorScheme.surface
+                            MaterialTheme.colorScheme.surfaceVariant
                         )
 
             ) {
+
+                // -----------------------------------------------------------------
+                // Project Image
+                // -----------------------------------------------------------------
 
                 if (
                     !projectImage.isNullOrBlank()
@@ -224,6 +243,10 @@ fun SoftwareProjectCard(
                     )
 
                 } else {
+
+                    // -------------------------------------------------------------
+                    // Empty Image
+                    // -------------------------------------------------------------
 
                     Box(
 
@@ -256,52 +279,62 @@ fun SoftwareProjectCard(
                     }
                 }
 
-
-                // -----------------------------------------------------------------
-                // Work Type Badge
-                // -----------------------------------------------------------------
-
+                // Top-Right Menu Button
                 Box(
-
-                    modifier =
-                        Modifier
-                            .padding(
-                                top = 12.dp,
-                                start = 12.dp
-                            )
-                            .clip(
-                                RoundedCornerShape(
-                                    12.dp
-                                )
-                            )
-                            .background(
-                                MaterialTheme.colorScheme.primary
-                            )
-                            .padding(
-                                horizontal = 14.dp,
-                                vertical = 6.dp
-                            )
-
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(12.dp)
                 ) {
+                    var showMenu by remember { mutableStateOf(false) }
 
-                    Text(
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.Black.copy(alpha = 0.5f),
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clickable { showMenu = true }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Outlined.MoreVert,
+                                contentDescription = "More Options",
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
 
-                        text =
-                            workItem
-                                .workType
-                                .displayName,
-
-                        style =
-                            MaterialTheme
-                                .typography
-                                .labelMedium,
-
-                        fontWeight =
-                            FontWeight.Bold,
-
-                        color =
-                            MaterialTheme.colorScheme.onPrimary
-                    )
+                    DropdownMenu(
+                        expanded = showMenu,
+                        onDismissRequest = { showMenu = false }
+                    ) {
+                        if (isOwner) {
+                            DropdownMenuItem(
+                                text = { Text("Edit") },
+                                onClick = {
+                                    showMenu = false
+                                    onUpdateClick()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Delete", color = Color.Red) },
+                                onClick = {
+                                    showMenu = false
+                                    onDeleteClick()
+                                }
+                            )
+                        } else {
+                            if (!workItem.workLink.isNullOrBlank()) {
+                                DropdownMenuItem(
+                                    text = { Text("Visit link") },
+                                    onClick = {
+                                        showMenu = false
+                                        onExternalLinkClick()
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -315,88 +348,44 @@ fun SoftwareProjectCard(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(20.dp),
+                        .padding(16.dp),
 
                 verticalArrangement =
                     Arrangement.spacedBy(
-                        12.dp
+                        6.dp
                     )
 
             ) {
 
                 // =============================================================
-                // Title + Common Menu
+                // Title
                 // =============================================================
 
-                Row(
+                Text(
 
-                    modifier =
-                        Modifier.fillMaxWidth(),
+                    text =
+                        workItem.title,
 
-                    horizontalArrangement =
-                        Arrangement.SpaceBetween,
+                    style =
+                        MaterialTheme
+                            .typography
+                            .titleLarge,
 
-                    verticalAlignment =
-                        Alignment.CenterVertically
+                    fontWeight =
+                        FontWeight.Bold,
 
-                ) {
+                    color =
+                        MaterialTheme.colorScheme.onSurface,
 
-                    // ---------------------------------------------------------
-                    // Title
-                    // ---------------------------------------------------------
+                    maxLines = 1,
 
-                    Text(
-
-                        text =
-                            workItem.title,
-
-                        style =
-                            MaterialTheme
-                                .typography
-                                .titleLarge,
-
-                        fontWeight =
-                            FontWeight.Bold,
-
-                        color =
-                            MaterialTheme.colorScheme.onSurface,
-
-                        maxLines = 1,
-
-                        overflow =
-                            TextOverflow.Ellipsis,
-
-                        modifier =
-                            Modifier.weight(1f)
-                    )
-
-
-                    // =========================================================
-                    // Shared Update/Delete Menu
-                    //
-                    // OWNER ONLY
-                    // =========================================================
-
-                    if (isOwner) {
-
-                        WorkItemMenu(
-
-                            onUpdateClick = {
-
-                                onUpdateClick()
-                            },
-
-                            onDeleteClick = {
-
-                                onDeleteClick()
-                            }
-                        )
-                    }
-                }
+                    overflow =
+                        TextOverflow.Ellipsis
+                )
 
 
                 // =================================================================
-                // Short Description
+                // Short Description / Tagline
                 // =================================================================
 
                 workItem.shortDescription
@@ -414,13 +403,13 @@ fun SoftwareProjectCard(
                             style =
                                 MaterialTheme
                                     .typography
-                                    .titleSmall,
+                                    .titleMedium,
 
                             fontWeight =
-                                FontWeight.SemiBold,
+                                FontWeight.Bold,
 
                             color =
-                                MaterialTheme.colorScheme.primary,
+                                Color(0xFF0284C7),
 
                             maxLines = 1,
 
@@ -452,7 +441,7 @@ fun SoftwareProjectCard(
                                     .bodyMedium,
 
                             color =
-                                MaterialTheme.colorScheme.onSurfaceVariant,
+                                Color(0xFF64748B),
 
                             maxLines = 2,
 
@@ -469,6 +458,8 @@ fun SoftwareProjectCard(
                 if (
                     workItem.technologies.isNotEmpty()
                 ) {
+
+                    Spacer(modifier = Modifier.height(2.dp))
 
                     FlowRow(
 
@@ -489,22 +480,23 @@ fun SoftwareProjectCard(
                             .take(4)
                             .forEach { tech ->
 
-                                Box(
+                                val tagStyle = getTechTagStyle(tech)
 
-                                    modifier =
-                                        Modifier
-                                            .clip(
-                                                RoundedCornerShape(
-                                                    10.dp
-                                                )
-                                            )
-                                            .background(
-                                                MaterialTheme.colorScheme.primaryContainer
-                                            )
-                                            .padding(
-                                                horizontal = 12.dp,
-                                                vertical = 6.dp
-                                            )
+                                Surface(
+
+                                    shape =
+                                        RoundedCornerShape(
+                                            8.dp
+                                        ),
+
+                                    color =
+                                        tagStyle.backgroundColor,
+
+                                    border =
+                                        BorderStroke(
+                                            width = 1.dp,
+                                            color = tagStyle.borderColor
+                                        )
 
                                 ) {
 
@@ -522,7 +514,13 @@ fun SoftwareProjectCard(
                                             FontWeight.SemiBold,
 
                                         color =
-                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                            tagStyle.textColor,
+
+                                        modifier =
+                                            Modifier.padding(
+                                                horizontal = 10.dp,
+                                                vertical = 5.dp
+                                            )
                                     )
                                 }
                             }
@@ -535,178 +533,83 @@ fun SoftwareProjectCard(
                 // =================================================================
 
                 Spacer(
-
                     modifier =
-                        Modifier.height(
-                            4.dp
-                        )
+                        Modifier.height(4.dp)
                 )
 
+                HorizontalDivider(
+                    modifier = Modifier.fillMaxWidth(),
+                    thickness = 1.dp,
+                    color = Color(0xFFF1F5F9)
+                )
+
+                Spacer(
+                    modifier =
+                        Modifier.height(2.dp)
+                )
 
                 Row(
-
-                    modifier =
-                        Modifier.fillMaxWidth(),
-
-                    verticalAlignment =
-                        Alignment.CenterVertically,
-
-                    horizontalArrangement =
-                        Arrangement.SpaceBetween
-
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-
-                    // =============================================================
-                    // Like
-                    // =============================================================
-
+                    // Left Footer Actions (Link + Bookmark)
                     Row(
-
-                        verticalAlignment =
-                            Alignment.CenterVertically,
-
-                        horizontalArrangement =
-                            Arrangement.spacedBy(
-                                6.dp
-                            ),
-
-                        modifier =
-                            Modifier
-                                .clip(
-                                    RoundedCornerShape(
-                                        12.dp
-                                    )
-                                )
-                                .background(
-                                    if (isLikedState) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f) else Color.Transparent
-                                )
-                                .clickable(enabled = !isOwner && !isLikedState) {
-                                    isLikedState = true
-                                    likesCountState += 1
-                                    onLikeClick()
-                                }
-                                .padding(
-                                    vertical = 8.dp,
-                                    horizontal = 12.dp
-                                )
-
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-
-                        Icon(
-
-                            imageVector =
-
-                                if (
-                                    isLikedState
-                                ) {
-
-                                    Icons.Filled.Favorite
-
-                                } else {
-
-                                    Icons.Outlined
-                                        .FavoriteBorder
-                                },
-
-                            contentDescription =
-
-                                if (
-                                    isLikedState
-                                ) {
-
-                                    "Unlike"
-
-                                } else {
-
-                                    "Like"
-                                },
-
-                            tint =
-
-                                if (
-                                    isLikedState
-                                ) {
-
-                                    MaterialTheme.colorScheme.error
-
-                                } else {
-
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-
-                            modifier =
-                                Modifier.size(
-                                    22.dp
+                        if (!workItem.workLink.isNullOrBlank()) {
+                            IconButton(
+                                onClick = onExternalLinkClick,
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Link,
+                                    contentDescription = "Visit link",
+                                    tint = Color(0xFF64748B),
+                                    modifier = Modifier.size(20.dp)
                                 )
-                        )
+                            }
+                        }
 
-
-                        Text(
-
-                            text =
-                                likesCountState
-                                    .toString(),
-
-                            style =
-                                MaterialTheme
-                                    .typography
-                                    .titleMedium,
-
-                            fontWeight =
-                                FontWeight.Bold,
-
-                            color =
-                                if (isLikedState) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        var isBookmarked by remember { mutableStateOf(false) }
+                        IconButton(
+                            onClick = { isBookmarked = !isBookmarked },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                                contentDescription = "Bookmark",
+                                tint = if (isBookmarked) MaterialTheme.colorScheme.primary else Color(0xFF64748B),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
 
-
-                    // =============================================================
-                    // Explore
-                    // =============================================================
-
-                    Button(
-
-                        onClick =
-                            onExternalLinkClick,
-
-                        colors =
-                            ButtonDefaults
-                                .buttonColors(
-
-                                    containerColor =
-                                        MaterialTheme.colorScheme.primary,
-
-                                    contentColor =
-                                        MaterialTheme.colorScheme.onPrimary
-                                ),
-
-                        shape =
-                            RoundedCornerShape(
-                                20.dp
-                            ),
-
-                        modifier =
-                            Modifier.height(
-                                40.dp
-                            )
-
+                    // Right Footer Action (Like Button)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                isLikedState = !isLikedState
+                                likesCountState += if (isLikedState) 1 else -1
+                                onLikeClick()
+                            }
+                            .padding(vertical = 4.dp, horizontal = 6.dp)
                     ) {
-
+                        Icon(
+                            imageVector = if (isLikedState) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                            contentDescription = "Like",
+                            tint = if (isLikedState) Color(0xFFE53935) else Color(0xFF64748B),
+                            modifier = Modifier.size(20.dp)
+                        )
                         Text(
-
-                            text =
-                                workItem
-                                    .workLinkTitle
-                                    ?: "Explore",
-
-                            style =
-                                MaterialTheme
-                                    .typography
-                                    .labelLarge,
-
-                            fontWeight =
-                                FontWeight.Bold
+                            text = likesCountState.toString(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = if (isLikedState) Color(0xFFE53935) else Color(0xFF475569)
                         )
                     }
                 }

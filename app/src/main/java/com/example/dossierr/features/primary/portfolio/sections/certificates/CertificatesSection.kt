@@ -55,11 +55,20 @@ fun CertificatesSection(
     val cardBorder = BorderStroke(1.dp, if (isDarkTheme) Color.White.copy(alpha = 0.14f) else Color(0xFFE2E8F0))
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load(userId, force = true) }
+    LaunchedEffect(userId) {
+        if (userId.isNotBlank()) {
+            viewModel.load(userId, force = true)
+        }
+    }
     LaunchedEffect(state.message) {
         state.message?.let { snackbar.showSnackbar(it); viewModel.clearMessage() }
     }
     LaunchedEffect(state.errorMessage) {
         state.errorMessage?.let { snackbar.showSnackbar(it); viewModel.clearMessage() }
+    }
+
+    if (!isOwner && state.certificates.isEmpty()) {
+        return
     }
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {

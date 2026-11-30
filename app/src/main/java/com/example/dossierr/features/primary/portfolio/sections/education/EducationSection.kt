@@ -143,100 +143,111 @@ fun EducationSection(
         label = "slideProgress"
     )
 
-    if (visibleEducationItems.isEmpty()) {
-        if (isOwner) {
-            EducationEmptyState(
-                onAddEducationClick = onAddEducationClick,
-                modifier = modifier
-            )
-        } else {
-            Spacer(modifier = Modifier.height(1.dp))
-        }
-    } else {
-        Column(
-            modifier = modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            HorizontalPager(
-                state = pagerState,
-                contentPadding = PaddingValues(0.dp),
-                pageSpacing = 0.dp,
-                beyondViewportPageCount = 1,
-                modifier = Modifier.fillMaxWidth()
-            ) { page ->
-                val actualIndex = page % itemCount
-                val education = visibleEducationItems[actualIndex]
+    if (!isOwner && visibleEducationItems.isEmpty()) {
+        return
+    }
 
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    EducationCard(
-                        education = education,
-                        onClick = { onEducationClick(education) },
-                        onDocumentClick = onDocumentClick,
-                        onUpdateClick = { onUpdateEducationClick(education) },
-                        onDeleteClick = { onDeleteEducationClick(education) },
-                        modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.School,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = title.ifBlank { "Education" },
+                modifier = Modifier.weight(1f).padding(start = 8.dp),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+            if (isOwner && visibleEducationItems.isNotEmpty()) {
+                TextButton(
+                    onClick = onAddEducationClick,
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                ) {
+                    Text(
+                        text = "Add Education +",
+                        color = Color(0xFF00B4D8),
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
             }
+        }
 
-            if (itemCount > 1) {
-                Spacer(modifier = Modifier.height(14.dp))
+        if (visibleEducationItems.isEmpty()) {
+            if (isOwner) {
+                EducationEmptyState(
+                    onAddEducationClick = onAddEducationClick
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                HorizontalPager(
+                    state = pagerState,
+                    contentPadding = PaddingValues(0.dp),
+                    pageSpacing = 0.dp,
+                    beyondViewportPageCount = 1,
+                    modifier = Modifier.fillMaxWidth()
+                ) { page ->
+                    val actualIndex = page % itemCount
+                    val education = visibleEducationItems[actualIndex]
 
-                val selectedIndex = pagerState.settledPage % itemCount
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    visibleEducationItems.indices.forEach { index ->
-                        val isSelected = selectedIndex == index
-                        val width by animateDpAsState(
-                            targetValue = if (isSelected) 28.dp else 6.dp,
-                            animationSpec = tween(durationMillis = 300),
-                            label = "indicatorWidth"
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        EducationCard(
+                            education = education,
+                            onClick = { onEducationClick(education) },
+                            onDocumentClick = onDocumentClick,
+                            onUpdateClick = { onUpdateEducationClick(education) },
+                            onDeleteClick = { onDeleteEducationClick(education) },
+                            modifier = Modifier.fillMaxWidth()
                         )
-
-                        Box(
-                            modifier = Modifier
-                                .size(width = width, height = 5.dp)
-                                .clip(RoundedCornerShape(50.dp))
-                                .background(Color(0xFFCBD5E1))
-                        ) {
-                            if (isSelected) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxHeight()
-                                        .fillMaxWidth(animatedProgress)
-                                        .clip(RoundedCornerShape(50.dp))
-                                        .background(DarkAquaSecondary)
-                                )
-                            }
-                        }
                     }
                 }
-            }
 
-            if (isOwner) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(onClick = onAddEducationClick) {
-                        Icon(
-                            imageVector = Icons.Outlined.Add,
-                            contentDescription = "Add Education",
-                            tint = DarkAquaSecondary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "Add Education",
-                            color = DarkAquaSecondary,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        )
+                if (itemCount > 1) {
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    val selectedIndex = pagerState.settledPage % itemCount
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        visibleEducationItems.indices.forEach { index ->
+                            val isSelected = selectedIndex == index
+                            val width by animateDpAsState(
+                                targetValue = if (isSelected) 28.dp else 6.dp,
+                                animationSpec = tween(durationMillis = 300),
+                                label = "indicatorWidth"
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .size(width = width, height = 5.dp)
+                                    .clip(RoundedCornerShape(50.dp))
+                                    .background(Color(0xFFCBD5E1))
+                            ) {
+                                if (isSelected) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxHeight()
+                                            .fillMaxWidth(animatedProgress)
+                                            .clip(RoundedCornerShape(50.dp))
+                                            .background(DarkAquaSecondary)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

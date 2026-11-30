@@ -36,7 +36,7 @@ fun UserDto.toDomain(): User {
                 Profession.fromValue(value)
             },
 
-        skills = skills,
+        skills = skills.orEmpty(),
         experienceLevel = experienceLevel,
 
         // Account Information

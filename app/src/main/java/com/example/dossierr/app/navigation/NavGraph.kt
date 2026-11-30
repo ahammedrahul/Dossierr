@@ -268,7 +268,7 @@ fun NavGraph(
                     }
 
                     NotificationsScreen(
-                        notifications = emptyList(),
+                        notifications = notificationState.notifications,
                         incomingRequests = notificationState.requests,
                         busyRequestId = notificationState.busyRequestId,
                         isLoading = notificationState.isLoading,

@@ -95,9 +95,9 @@ class PortfolioRepositoryImpl @Inject constructor(
         portfolioRemoteDataSource.recordPortfolioView(targetUserId)
     }
 
-    // =================================================
-    // Create Portfolio
-    // =================================================
+    override suspend fun likePortfolio(portfolioId: String, targetUserId: String): Result<Int> = runCatching {
+        portfolioRemoteDataSource.likePortfolio(portfolioId, targetUserId)
+    }
 
     override suspend fun createPortfolio(
         portfolio: Portfolio

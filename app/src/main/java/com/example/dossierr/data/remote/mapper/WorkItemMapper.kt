@@ -72,7 +72,7 @@ fun WorkItemDto.toDomain(): WorkItem {
         // Technologies
         // =================================================
 
-        technologies = technologies,
+        technologies = technologies.orEmpty(),
 
 
         // =================================================

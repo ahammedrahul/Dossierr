@@ -12,6 +12,9 @@ class PortfolioRemoteDataSource @Inject constructor(
     suspend fun recordPortfolioView(targetUserId: String): Int =
         portfolioRemoteService.recordPortfolioView(targetUserId)
 
+    suspend fun likePortfolio(portfolioId: String, targetUserId: String): Int =
+        portfolioRemoteService.likePortfolio(portfolioId, targetUserId)
+
     // =================================================
     // Get Portfolio
     // =================================================

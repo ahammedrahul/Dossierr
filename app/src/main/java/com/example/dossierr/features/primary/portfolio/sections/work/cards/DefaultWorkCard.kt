@@ -251,7 +251,9 @@ onDeleteClick: () -> Unit = {},
 
     val projectImage =
 
-        workItem.shortDescription
+        workItem.workImage?.takeIf {
+            it.isNotBlank()
+        } ?: workItem.shortDescription
             ?.takeIf {
 
                 it.startsWith("http://") ||
@@ -311,7 +313,7 @@ onDeleteClick: () -> Unit = {},
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .height(180.dp)
+                        .height(120.dp)
                         .background(
                             MaterialTheme.colorScheme.surface
                         )
@@ -340,7 +342,7 @@ onDeleteClick: () -> Unit = {},
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .height(180.dp)
+                                .height(120.dp)
                     )
 
                 } else {
@@ -354,7 +356,7 @@ onDeleteClick: () -> Unit = {},
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .height(180.dp),
+                                .height(120.dp),
 
                         contentAlignment =
                             Alignment.Center
