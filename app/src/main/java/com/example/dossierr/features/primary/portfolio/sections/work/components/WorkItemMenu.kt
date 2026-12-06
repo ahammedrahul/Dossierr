@@ -2,6 +2,7 @@ package com.example.dossierr.features.primary.portfolio.sections.work.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 
 /**
@@ -36,8 +38,18 @@ fun WorkItemMenu(
     modifier: Modifier = Modifier
 ) {
     var isMenuExpanded by remember { mutableStateOf(false) }
+    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val menuBackground = if (isDarkTheme) Color.Black else Color.White
+    val menuContent = if (isDarkTheme) Color.White else Color(0xFF1C1B1F)
 
-    Box(modifier = modifier) {
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme.copy(
+            surface = menuBackground,
+            onSurface = menuContent
+        ),
+        shapes = MaterialTheme.shapes.copy(extraSmall = RoundedCornerShape(12.dp))
+    ) {
+        Box(modifier = modifier) {
         // --- Three-Dot Button ---
         IconButton(
             onClick = { isMenuExpanded = true },
@@ -56,27 +68,29 @@ fun WorkItemMenu(
             onDismissRequest = { isMenuExpanded = false },
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier
-                .background(MaterialTheme.colorScheme.surface)
-                .width(180.dp)
+                .background(menuBackground)
+                .width(156.dp)
         ) {
             // --- Update Action ---
             DropdownMenuItem(
+                modifier = Modifier.height(42.dp),
                 text = {
                     Text(
-                        text = "Update",
-                        color = MaterialTheme.colorScheme.onSurface // Explicit Black/Dark Gray
+                        text = "Edit",
+                        color = menuContent,
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Outlined.Edit,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface
+                        tint = menuContent
                     )
                 },
                 colors = MenuDefaults.itemColors(
-                    textColor = MaterialTheme.colorScheme.onSurface,
-                    leadingIconColor = MaterialTheme.colorScheme.onSurface
+                    textColor = menuContent,
+                    leadingIconColor = menuContent
                 ),
                 onClick = {
                     isMenuExpanded = false
@@ -84,14 +98,19 @@ fun WorkItemMenu(
                 }
             )
 
-            HorizontalDivider(color = Color(0xFFEAECF0), thickness = 1.dp)
+            HorizontalDivider(
+                color = if (isDarkTheme) Color.White.copy(alpha = 0.16f) else Color(0xFFEAECF0),
+                thickness = 1.dp
+            )
 
             // --- Delete Action ---
             DropdownMenuItem(
+                modifier = Modifier.height(42.dp),
                 text = {
                     Text(
                         text = "Delete",
-                        color = Color(0xFFD92D20) // Destructive Red
+                        color = Color(0xFFD92D20),
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 },
                 leadingIcon = {
@@ -110,6 +129,7 @@ fun WorkItemMenu(
                     onDeleteClick()
                 }
             )
+        }
         }
     }
 }

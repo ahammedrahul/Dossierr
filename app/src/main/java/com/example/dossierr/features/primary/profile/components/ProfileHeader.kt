@@ -1,5 +1,6 @@
 package com.example.dossierr.features.primary.profile.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,11 +14,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,25 +32,42 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.example.dossierr.domain.model.Profession
 import com.example.dossierr.core.ui.components.BuiltInProfileAvatar
 import com.example.dossierr.core.ui.components.profileAvatarFor
+import com.example.dossierr.domain.model.Profession
 
-// =========================================================
-// Color Palette & Light Aqua Accents
-// =========================================================
+private val CurvedCoverShape = GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
 
+    moveTo(0f, 0f)
+    lineTo(w, 0f)
+    lineTo(w, h * 0.75f)
 
-// Aqua Theme Colors
-private val LightAquaBorder = Color(0xFFB2EBF2)    // Subtle border for light aqua surfaces
-private val DarkAquaPrimary = Color(0xFF0083B0)
+    // Right side curve into center arch
+    cubicTo(
+        w * 0.78f, h * 0.98f,
+        w * 0.65f, h * 0.58f,
+        w * 0.50f, h * 0.58f
+    )
+
+    // Left side curve out of center arch
+    cubicTo(
+        w * 0.35f, h * 0.58f,
+        w * 0.22f, h * 0.98f,
+        0f, h * 0.75f
+    )
+
+    close()
+}
 
 @Composable
 fun ProfileHeader(
@@ -54,147 +76,179 @@ fun ProfileHeader(
     headline: String,
     profession: Profession?,
     profileImageUrl: String?,
+    location: String? = null,
+    bio: String? = null,
+    coverImageUrl: String? = null,
     onAvatarClick: () -> Unit,
+    onSettingsClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Main Info & Avatar Row (Aligned to Top for cleaner text alignment)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        // -----------------------------------------------------------------
+        // Cover Image & Centered Avatar Stack with Wave Banner
+        // -----------------------------------------------------------------
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(205.dp)
         ) {
-            // Light Aqua Styled Profile Avatar
-            ProfileAvatar(
-                profileImageUrl = profileImageUrl,
-                onAvatarClick = onAvatarClick
-            )
-
-            // Profile Information
-            Column(
+            // Curved Wave Cover Banner
+            Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .align(Alignment.CenterVertically),
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = fullName,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.3).sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                if (username.isNotBlank()) {
-                    Text(
-                        text = "@$username",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                if (headline.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = headline,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                profession?.let { selectedProfession ->
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(6.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Text(
-                            text = selectedProfession.displayName,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = FontWeight.Medium
+                    .fillMaxWidth()
+                    .height(180.dp)
+                    .clip(CurvedCoverShape)
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                Color(0xFF99E6EC),
+                                Color(0xFF38C6D0),
+                                Color(0xFF0E8FA3)
                             ),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            start = androidx.compose.ui.geometry.Offset.Zero,
+                            end = androidx.compose.ui.geometry.Offset.Infinite
+                        )
+                    )
+            ) {
+                if (!coverImageUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = coverImageUrl,
+                        contentDescription = "Cover Image",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+
+                // Top-Right Hamburger Menu Button on Banner
+                Surface(
+                    shape = CircleShape,
+                    color = Color.White.copy(alpha = 0.85f),
+                    shadowElevation = 2.dp,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 10.dp, end = 12.dp)
+                        .size(38.dp)
+                        .clickable { onSettingsClick() }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Menu,
+                            contentDescription = "Menu",
+                            tint = Color(0xFF1E293B),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
+            // Centered Profile Avatar
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .size(120.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(120.dp)
+                        .border(3.dp, Color(0xFF00B4D8), CircleShape)
+                        .background(Color.White, CircleShape)
+                        .padding(4.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                            .clickable(onClick = onAvatarClick),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val builtInAvatar = profileAvatarFor(profileImageUrl)
+                        if (builtInAvatar != null) {
+                            BuiltInProfileAvatar(option = builtInAvatar, size = 108.dp)
+                        } else if (profileImageUrl.isNullOrBlank()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color(0xFFE2D8C9)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Person,
+                                    contentDescription = "Profile photo",
+                                    modifier = Modifier.size(52.dp),
+                                    tint = Color(0xFF64748B)
+                                )
+                            }
+                        } else {
+                            AsyncImage(
+                                model = profileImageUrl,
+                                contentDescription = "Profile photo",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                    }
+                }
+
+                // Bottom-Left Pencil Edit Badge
+                Surface(
+                    shape = CircleShape,
+                    color = Color.White,
+                    shadowElevation = 4.dp,
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .size(32.dp)
+                        .clickable(onClick = onAvatarClick)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = "Edit Profile Avatar",
+                            tint = Color(0xFF0083B0),
+                            modifier = Modifier.size(15.dp)
                         )
                     }
                 }
             }
         }
 
-    }
-}
-
-@Composable
-private fun ProfileAvatar(
-    profileImageUrl: String?,
-    onAvatarClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .size(76.dp)
-            .clickable(onClick = onAvatarClick)
-    ) {
-        // Main Avatar Circle
-        Box(
+        // -----------------------------------------------------------------
+        // Identity Section (Name + Verified Badge)
+        // -----------------------------------------------------------------
+        Column(
             modifier = Modifier
-                .fillMaxSize()
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .border(2.dp, LightAquaBorder, CircleShape),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            val builtInAvatar = profileAvatarFor(profileImageUrl)
-            if (builtInAvatar != null) {
-                BuiltInProfileAvatar(option = builtInAvatar, size = 76.dp)
-            } else if (profileImageUrl.isNullOrBlank()) {
-                Icon(
-                    imageVector = Icons.Outlined.Person,
-                    contentDescription = "Default profile photo",
-                    modifier = Modifier.size(38.dp),
-                    tint = DarkAquaPrimary
+            // Full Name + Verified Checkmark Badge
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = fullName,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
                 )
-            } else {
-                AsyncImage(
-                    model = profileImageUrl,
-                    contentDescription = "Profile photo",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
+
+                Spacer(modifier = Modifier.width(6.dp))
+
+                Icon(
+                    imageVector = Icons.Default.Verified,
+                    contentDescription = "Verified",
+                    tint = Color(0xFF00B4D8),
+                    modifier = Modifier.size(20.dp)
                 )
             }
-        }
-
-        // Camera Badge (Positioned at Bottom Right)
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .size(24.dp)
-                .clip(CircleShape)
-                .background(DarkAquaPrimary)
-                .border(2.dp, Color.White, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Edit,
-                contentDescription = "Choose avatar",
-                tint = Color.White,
-                modifier = Modifier.size(12.dp)
-            )
         }
     }
 }

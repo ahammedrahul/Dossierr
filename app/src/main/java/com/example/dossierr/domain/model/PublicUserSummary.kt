@@ -5,5 +5,6 @@ data class PublicUserSummary(
     val username: String,
     val fullName: String,
     val avatarUrl: String?,
-    val headline: String
+    val headline: String,
+    val portfolioProfileImageUrl: String? = null
 )

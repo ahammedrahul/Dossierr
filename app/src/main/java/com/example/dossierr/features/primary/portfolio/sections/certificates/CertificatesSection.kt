@@ -174,19 +174,27 @@ private fun CertificateCard(
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AsyncImage(
-                model = certificate.imageDisplayUrl,
-                contentDescription = "Certificate image",
-                contentScale = ContentScale.Crop,
+            Box(
                 modifier = Modifier
-                    .size(width = 88.dp, height = 110.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .clickable(enabled = certificate.imageDisplayUrl != null, onClick = onPreview)
-            )
+                    .size(width = 92.dp, height = 116.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xFF16191E))
+                    .clickable(enabled = certificate.imageDisplayUrl != null, onClick = onPreview),
+                contentAlignment = Alignment.Center
+            ) {
+                AsyncImage(
+                    model = certificate.imageDisplayUrl,
+                    contentDescription = "Certificate image",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(4.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                )
+            }
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -243,7 +251,7 @@ private fun CertificateCard(
                 certificate.issuer?.takeIf(String::isNotBlank)?.let { issuer ->
                     Text(
                         text = "Issued by $issuer",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -256,12 +264,12 @@ private fun CertificateCard(
                         Icon(
                             imageVector = Icons.Outlined.CalendarToday,
                             contentDescription = null,
-                            modifier = Modifier.size(15.dp),
+                            modifier = Modifier.size(13.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             text = "Completed $date",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -271,23 +279,24 @@ private fun CertificateCard(
 
                 Surface(
                     onClick = onOpen,
-                    shape = RoundedCornerShape(50.dp),
-                    color = Color(0xFFE0F4FA)
+                    shape = RoundedCornerShape(10.dp),
+                    color = Color(0xFFE0F4FA),
+                    border = BorderStroke(1.dp, Color(0xFFB8E2EC))
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
                             contentDescription = null,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(14.dp),
                             tint = Color(0xFF007A99)
                         )
                         Text(
                             text = "View Certificate",
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = Color(0xFF007A99)
                         )

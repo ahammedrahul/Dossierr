@@ -396,12 +396,14 @@ fun PortfolioScreen(
                     requestSent = uiState.linkRequestSent,
                     isSendingLinkRequest = uiState.isSendingLinkRequest,
                     onSendLinkRequest = { viewModel.sendPortfolioLinkRequest(portfolio.userId) },
+                    onUnlinkProfile = { viewModel.unlinkPortfolioUser(portfolio.userId) },
                     onLinkedPeopleClick = {
                         val firstUser = uiState.recentLinkedUsers.firstOrNull()
                         if (firstUser != null) {
                             onUserSelected(firstUser.id)
                         }
                     },
+                    onLinkedUserClick = onUserSelected,
                     onScrollDirectionChange = onScrollDirectionChange,
                     imageViewModel =
                         imageViewModel,
@@ -655,7 +657,9 @@ private fun PortfolioContent(
     requestSent: Boolean,
     isSendingLinkRequest: Boolean,
     onSendLinkRequest: () -> Unit,
+    onUnlinkProfile: () -> Unit,
     onLinkedPeopleClick: (() -> Unit)? = null,
+    onLinkedUserClick: (String) -> Unit = {},
     onScrollDirectionChange: (Boolean) -> Unit,
     imageViewModel: PortfolioImageViewModel,
 
@@ -938,6 +942,8 @@ private fun PortfolioContent(
 
                 onLinkedPeopleClick = { onLinkedPeopleClick?.invoke() },
 
+                onLinkedUserClick = onLinkedUserClick,
+
                 onShareClick = {
                     kotlin.runCatching {
                         val sendIntent = Intent().apply {
@@ -967,6 +973,7 @@ private fun PortfolioContent(
                     requestSent = requestSent,
                     isSendingRequest = isSendingLinkRequest,
                     onSendRequest = onSendLinkRequest,
+                    onUnlinkProfile = onUnlinkProfile,
                     onCardClick = onLinkedPeopleClick,
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )

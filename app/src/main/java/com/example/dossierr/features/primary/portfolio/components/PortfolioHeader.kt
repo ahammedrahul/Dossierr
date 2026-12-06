@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.outlined.PeopleAlt
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -72,6 +74,23 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import java.util.Locale
+
+
+private fun formatEngagementCount(count: Int): String {
+    val safeCount = count.coerceAtLeast(0)
+    return when {
+        safeCount < 1_000 -> safeCount.toString()
+        safeCount < 1_000_000 -> {
+            val value = String.format(Locale.US, "%.1f", safeCount / 1_000.0)
+            "${value.removeSuffix(".0")}k"
+        }
+        else -> {
+            val value = String.format(Locale.US, "%.1f", safeCount / 1_000_000.0)
+            "${value.removeSuffix(".0")}m"
+        }
+    }
+}
 
 
 // =====================================================
@@ -123,26 +142,15 @@ private fun Modifier.aquaGradientFilter() = this
  * at the bottom of the Cover Image.
  */
 private val CurvedCoverShape = GenericShape { size, _ ->
-
     moveTo(0f, 0f)
-
-    lineTo(
-        size.width,
-        0f
-    )
-
-    lineTo(
-        size.width,
-        size.height * 0.75f
-    )
-
+    lineTo(size.width, 0f)
+    lineTo(size.width, size.height * 0.72f)
     quadraticTo(
         size.width / 2f,
-        size.height * 1.15f,
+        size.height * 0.98f,
         0f,
-        size.height * 0.75f
+        size.height * 0.72f
     )
-
     close()
 }
 
@@ -166,6 +174,8 @@ fun PortfolioHeader(
     onLikeClick: () -> Unit = {},
 
     onLinkedPeopleClick: () -> Unit = {},
+
+    onLinkedUserClick: (String) -> Unit = {},
 
     onShareClick: () -> Unit = {},
 
@@ -212,6 +222,8 @@ fun PortfolioHeader(
             isDeletingCoverImage =
                 isDeletingCoverImage,
 
+            totalViews = uiState.totalViews,
+
             onShareClick =
                 onShareClick
         )
@@ -254,14 +266,13 @@ fun PortfolioHeader(
 
         PortfolioSummaryCard(
             about = uiState.about,
-            totalViews = uiState.totalViews,
             totalLikes = uiState.totalLikes,
             isLiked = uiState.isLiked,
             linkedPeopleCount = uiState.linkedPeopleCount,
-            linkedPeopleAvatars = uiState.linkedPeopleAvatars,
             recentLinkedUsers = uiState.recentLinkedUsers,
             onLikeClick = onLikeClick,
-            onLinkedPeopleClick = onLinkedPeopleClick
+            onLinkedPeopleClick = onLinkedPeopleClick,
+            onLinkedUserClick = onLinkedUserClick
         )
 
         Spacer(
@@ -285,6 +296,7 @@ private fun HeaderImageStack(
     onProfileAction: (ImageAction) -> Unit,
     isDeletingProfileImage: Boolean,
     isDeletingCoverImage: Boolean,
+    totalViews: Int,
     onShareClick: () -> Unit
 ) {
     // Colors for the upgraded UI components
@@ -292,6 +304,8 @@ private fun HeaderImageStack(
     val RedDestructive = Color(0xFFE53935)
     val TextPrimary = MaterialTheme.colorScheme.onSurface
     val TextSecondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val menuBackground = if (isDarkTheme) Color.Black else Color.White
 
     // =====================================================
     // Menu State
@@ -308,7 +322,7 @@ private fun HeaderImageStack(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(168.dp)
+            .height(230.dp)
     ) {
         // =================================================
         // Cover Banner
@@ -316,13 +330,13 @@ private fun HeaderImageStack(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(126.dp)
+                .height(180.dp)
                 .clip(CurvedCoverShape)
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            ColorCoverPlaceholder,
-                            Color(0xFFDCEEF4)
+                            Color(0xFFEBE3D7),
+                            Color(0xFFDFD6C8)
                         )
                     )
                 )
@@ -335,17 +349,15 @@ private fun HeaderImageStack(
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
-
-                // Soft scrim
+            } else {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
-                            Brush.verticalGradient(
+                            Brush.linearGradient(
                                 colors = listOf(
-                                    Color.Black.copy(alpha = 0.10f),
-                                    Color.Transparent,
-                                    Color.Transparent
+                                    Color(0xFFE2D8C9),
+                                    Color(0xFFC8BCA8)
                                 )
                             )
                         )
@@ -356,7 +368,6 @@ private fun HeaderImageStack(
             // Cover Delete Loader
             // =================================================
             if (isDeletingCoverImage) {
-
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -373,29 +384,67 @@ private fun HeaderImageStack(
                 }
             }
 
-            // Top Right Action Buttons (Share + Cover Edit)
+            // Views overlay on the cover image
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = Color.Black.copy(alpha = 0.32f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(top = 8.dp, start = 16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Visibility,
+                        contentDescription = "Views",
+                        tint = Color.White,
+                        modifier = Modifier.size(17.dp)
+                    )
+                    Text(
+                        text = formatEngagementCount(totalViews),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+            }
+
+            // Top Right Action Buttons (Share Pill + Cover Edit Pill)
             Row(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(14.dp),
+                    .padding(top = 8.dp, end = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Share Button
                 Surface(
-                    shape = CircleShape,
-                    color = Color.Black.copy(alpha = 0.5f),
-                    shadowElevation = 3.dp,
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clickable { onShareClick() }
+                    shape = RoundedCornerShape(50),
+                    color = Color.White.copy(alpha = 0.25f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.clickable { onShareClick() }
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.Outlined.Share,
                             contentDescription = "Share",
                             tint = Color.White,
                             modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "Share",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Medium,
+                            color = Color.White
                         )
                     }
                 }
@@ -404,19 +453,21 @@ private fun HeaderImageStack(
                 if (isOwner && !isDeletingCoverImage) {
                     Box {
                         Surface(
-                            shape = CircleShape,
-                            color = ColorEditBadgeBg,
-                            shadowElevation = 3.dp,
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clickable { showCoverMenu = true }
+                            shape = RoundedCornerShape(50),
+                            color = Color.White.copy(alpha = 0.25f),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)),
+                            shadowElevation = 4.dp,
+                            modifier = Modifier.clickable { showCoverMenu = true }
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Edit,
-                                    contentDescription = "Edit Cover",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(14.dp)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
+                            ) {
+                                Text(
+                                    text = "Edit",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color.White
                                 )
                             }
                         }
@@ -426,7 +477,7 @@ private fun HeaderImageStack(
                         // =================================================
                         MaterialTheme(
                             colorScheme = MaterialTheme.colorScheme.copy(
-                                surface = MaterialTheme.colorScheme.surface,
+                                surface = menuBackground,
                                 onSurface = MaterialTheme.colorScheme.onSurface
                             ),
                             shapes = MaterialTheme.shapes.copy(
@@ -437,10 +488,11 @@ private fun HeaderImageStack(
                                 expanded = showCoverMenu,
                                 onDismissRequest = { showCoverMenu = false },
                                 modifier = Modifier
-                                    .background(MaterialTheme.colorScheme.surface)
-                                    .width(180.dp)
+                                    .background(menuBackground)
+                                    .width(160.dp)
                             ) {
                                 DropdownMenuItem(
+                                    modifier = Modifier.height(42.dp),
                                     text = {
                                         Text(
                                             text = "Change image",
@@ -462,6 +514,7 @@ private fun HeaderImageStack(
                                 )
 
                                 DropdownMenuItem(
+                                    modifier = Modifier.height(42.dp),
                                     text = {
                                         Text(
                                             text = "Remove image",
@@ -498,29 +551,26 @@ private fun HeaderImageStack(
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .shadow(
-                    elevation = 6.dp,
-                    shape = CircleShape,
-                    clip = false
-                )
-                .size(92.dp)
-                .background(
-                    ColorAvatarRing,
-                    CircleShape
-                )
-                .padding(3.dp)
+                .size(108.dp)
+                .background(Color(0xFFF3ECE1), CircleShape)
+                .padding(4.dp)
         ) {
             if (profileImageUrl.isNullOrBlank()) {
-
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(CircleShape)
-                        .background(ColorAvatarPlaceholder)
-                )
-
+                        .background(Color(0xFFE2D8C9)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Person,
+                        contentDescription = "Profile Picture",
+                        modifier = Modifier.size(48.dp),
+                        tint = Color(0xFF64748B)
+                    )
+                }
             } else {
-
                 AsyncImage(
                     model = profileImageUrl,
                     contentDescription = "Profile Picture",
@@ -535,7 +585,6 @@ private fun HeaderImageStack(
             // Profile Delete Loader
             // =================================================
             if (isDeletingProfileImage) {
-
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -560,21 +609,21 @@ private fun HeaderImageStack(
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = ColorEditBadgeBgSmall,
-                        shadowElevation = 2.dp,
+                        color = Color.White,
+                        shadowElevation = 3.dp,
+                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                         modifier = Modifier
-                            .size(26.dp)
-                            .border(2.dp, Color.White, CircleShape)
+                            .size(28.dp)
                             .clickable { showProfileMenu = true }
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Edit,
-                            contentDescription = "Edit Profile",
-                            tint = Color.White,
-                            modifier = Modifier
-                                .padding(5.dp)
-                                .size(12.dp)
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Outlined.Edit,
+                                contentDescription = "Edit Profile",
+                                tint = Color(0xFF2C2C2C),
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
                     }
 
                     // =================================================
@@ -593,10 +642,11 @@ private fun HeaderImageStack(
                             expanded = showProfileMenu,
                             onDismissRequest = { showProfileMenu = false },
                             modifier = Modifier
-                                .background(MaterialTheme.colorScheme.surface)
-                                .width(180.dp)
+                                .background(menuBackground)
+                                .width(160.dp)
                         ) {
                             DropdownMenuItem(
+                                modifier = Modifier.height(42.dp),
                                 text = {
                                     Text(
                                         text = "Change image",
@@ -618,6 +668,7 @@ private fun HeaderImageStack(
                             )
 
                             DropdownMenuItem(
+                                modifier = Modifier.height(42.dp),
                                 text = {
                                     Text(
                                         text = "Remove image",
@@ -782,126 +833,86 @@ private fun HeaderImageStack(
 
 @Composable
 private fun IdentitySection(
-
     fullName: String,
-
     professionalHeadline: String,
-
     organization: String?,
-
     location: String?
-
 ) {
-
     Column(
-
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
-
-        horizontalAlignment =
-            Alignment.CenterHorizontally
+            .padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-
-
-        // =================================================
         // Full Name with Verified Badge
-        // =================================================
-
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
             Text(
                 text = fullName,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(5.dp))
 
             Icon(
                 imageVector = Icons.Default.Verified,
                 contentDescription = "Verified",
-                tint = Color(0xFF0083B0),
-                modifier = Modifier.size(18.dp)
+                tint = Color(0xFF0284C7),
+                modifier = Modifier.size(17.dp)
             )
         }
 
-
-        // =================================================
-        // Headline
-        // =================================================
-
+        // Uppercase Spaced Category / Profession
         if (professionalHeadline.isNotBlank()) {
-
-            Spacer(
-                modifier = Modifier.height(2.dp)
-            )
-
+            val headlineText = professionalHeadline.uppercase().chunked(1).joinToString(" ")
             Text(
-                text = professionalHeadline,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Normal,
-                color = Color(0xFF00B4D8),
+                text = headlineText,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+                    Color.White
+                } else {
+                    Color(0xFF334155)
+                },
                 textAlign = TextAlign.Center
             )
         }
 
-
-        // =================================================
-        // Organization
-        // =================================================
-
-        if (!organization.isNullOrBlank()) {
-
-            Spacer(
-                modifier = Modifier.height(2.dp)
-            )
-
-            Text(
-                text = organization,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Normal,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-        }
-
-
-        // =================================================
-        // Location
-        // =================================================
-
+        // Location Pin + City/State
         if (!location.isNullOrBlank()) {
-
-            Spacer(
-                modifier = Modifier.height(2.dp)
-            )
-
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-
                 Icon(
                     imageVector = Icons.Outlined.LocationOn,
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp),
-                    tint = Color(0xFF0083B0)
+                    contentDescription = "Location",
+                    modifier = Modifier.size(13.dp),
+                    tint = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+                        Color.White.copy(alpha = 0.75f)
+                    } else {
+                        Color(0xFF64748B)
+                    }
                 )
 
-                Spacer(
-                    modifier = Modifier.width(4.dp)
-                )
+                Spacer(modifier = Modifier.width(3.dp))
 
                 Text(
                     text = location,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Normal,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    color = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+                        Color.White.copy(alpha = 0.75f)
+                    } else {
+                        Color(0xFF64748B)
+                    },
+                    textAlign = TextAlign.Center
                 )
             }
         }
@@ -972,14 +983,13 @@ private fun StatusChip(text: String) {
 @Composable
 private fun PortfolioSummaryCard(
     about: String,
-    totalViews: Int,
     totalLikes: Int,
     isLiked: Boolean,
     linkedPeopleCount: Int,
-    linkedPeopleAvatars: List<String>,
     recentLinkedUsers: List<PublicUserSummary>,
     onLikeClick: (() -> Unit)?,
     onLinkedPeopleClick: () -> Unit,
+    onLinkedUserClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -989,19 +999,10 @@ private fun PortfolioSummaryCard(
     } else {
         Color.White
     }
-    val dividerColor = if (isDarkTheme) Color.White.copy(alpha = 0.08f) else Color(0xFFEFF4F8)
-
-    Card(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = cardFill),
-        border = BorderStroke(
-            1.dp,
-            if (isDarkTheme) Color.White.copy(alpha = 0.12f) else Color(0xFFE2E8F0)
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            .padding(horizontal = 16.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth()
@@ -1015,32 +1016,42 @@ private fun PortfolioSummaryCard(
                     .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(primaryAqua.copy(alpha = 0.10f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.Article,
-                            contentDescription = null,
-                            tint = primaryAqua,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(10.dp))
-
                     Text(
                         text = "ABOUT",
-                        fontSize = 15.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.5.sp,
                         color = MaterialTheme.colorScheme.onSurface
                     )
+
+                    val likeClickableModifier = if (onLikeClick != null) {
+                        Modifier.clickable { onLikeClick() }
+                    } else {
+                        Modifier
+                    }
+
+                    Row(
+                        modifier = likeClickableModifier,
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                            contentDescription = "Likes",
+                            tint = if (isLiked) Color(0xFFE53935) else primaryAqua,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = formatEngagementCount(totalLikes),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -1049,250 +1060,146 @@ private fun PortfolioSummaryCard(
                     text = about.ifBlank { "love to coding..." },
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 20.sp,
-                    modifier = Modifier.padding(start = 42.dp)
+                    lineHeight = 20.sp
                 )
             }
 
-            // Horizontal Divider 1
-            HorizontalDivider(
-                color = dividerColor,
-                thickness = 1.dp
-            )
-
             // =================================================
-            // 2. STATS SECTION (Views & Likes)
+            // 3. LINKED WITH GLASS CARD
             // =================================================
-            Row(
+            val glassTint = Color(0xFF7C8794)
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Views (Left Half)
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(primaryAqua.copy(alpha = 0.10f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Visibility,
-                                contentDescription = "Views",
-                                modifier = Modifier.size(18.dp),
-                                tint = primaryAqua
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = totalViews.toString(),
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Views",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Normal,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                // Center Vertical Divider
-                VerticalDivider(
-                    modifier = Modifier.height(32.dp),
-                    color = dividerColor,
-                    thickness = 1.dp
-                )
-
-                // Likes (Right Half)
-                val likeClickableModifier = if (onLikeClick != null) {
-                    Modifier.clickable { onLikeClick() }
-                } else {
-                    Modifier
-                }
-
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .then(likeClickableModifier)
-                        .padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (isLiked) Color(0xFFE53935).copy(alpha = 0.10f)
-                                    else primaryAqua.copy(alpha = 0.10f)
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                                contentDescription = "Likes",
-                                modifier = Modifier.size(18.dp),
-                                tint = if (isLiked) Color(0xFFE53935) else primaryAqua
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = totalLikes.toString(),
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Likes",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Normal,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Horizontal Divider 2
-            HorizontalDivider(
-                color = dividerColor,
-                thickness = 1.dp
-            )
-
-            // =================================================
-            // 3. LINKED WITH SECTION
-            // =================================================
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onLinkedPeopleClick() }
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(primaryAqua.copy(alpha = 0.10f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.PeopleAlt,
-                            contentDescription = null,
-                            tint = primaryAqua,
-                            modifier = Modifier.size(18.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .shadow(
+                        elevation = 8.dp,
+                        shape = RoundedCornerShape(20.dp),
+                        ambientColor = glassTint.copy(alpha = 0.12f),
+                        spotColor = glassTint.copy(alpha = 0.12f)
+                    )
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(
+                        Brush.linearGradient(
+                            colors = if (isDarkTheme) {
+                                listOf(
+                                    Color.White.copy(alpha = 0.14f),
+                                    Color.White.copy(alpha = 0.05f),
+                                    Color.White.copy(alpha = 0.09f)
+                                )
+                            } else {
+                                listOf(
+                                    Color(0xFFF3F4F6).copy(alpha = 0.94f),
+                                    Color(0xFFDDE1E6).copy(alpha = 0.78f),
+                                    Color(0xFFE9ECEF).copy(alpha = 0.90f)
+                                )
+                            }
                         )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
+                    )
+                    .clickable { onLinkedPeopleClick() },
+                shape = RoundedCornerShape(20.dp),
+                color = Color.Transparent,
+                border = BorderStroke(1.dp, glassTint.copy(alpha = if (isDarkTheme) 0.24f else 0.30f))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
                     Text(
                         text = "Linked with",
-                        fontSize = 15.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                }
 
-                if (linkedPeopleCount > 0) {
-                    val countToDisplay = minOf(linkedPeopleCount, 2)
-                    val firstUser = recentLinkedUsers.firstOrNull()
+                    if (linkedPeopleCount > 0) {
+                        val countToDisplay = minOf(linkedPeopleCount, 2)
+                        val firstUser = recentLinkedUsers.firstOrNull()
 
-                    Surface(
-                        shape = RoundedCornerShape(50.dp),
-                        color = primaryAqua.copy(alpha = 0.08f),
-                        border = BorderStroke(1.dp, primaryAqua.copy(alpha = 0.18f))
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            // Initial / Avatar Circle
-                            val avatarUrl = firstUser?.avatarUrl ?: linkedPeopleAvatars.firstOrNull()
-                            Box(
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .clip(CircleShape)
-                                    .background(primaryAqua),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (!avatarUrl.isNullOrBlank()) {
-                                    AsyncImage(
-                                        model = avatarUrl,
-                                        contentDescription = "Linked User",
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                } else {
-                                    val initial = firstUser?.fullName?.ifBlank { firstUser.username }?.take(1)?.uppercase() ?: "R"
-                                    Text(
-                                        text = initial,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
-                                    )
-                                }
-                            }
-
-                            val nameToDisplay = if (linkedPeopleCount > 2) {
-                                "${firstUser?.fullName?.ifBlank { "@${firstUser.username}" } ?: "User"} +${linkedPeopleCount - 1} more"
-                            } else {
-                                recentLinkedUsers.take(countToDisplay).map { user ->
-                                    user.fullName.ifBlank { "@${user.username}" }
-                                }.filter { it.isNotBlank() }.joinToString(", ").ifBlank { "$linkedPeopleCount" }
-                            }
-
-                            Text(
-                                text = nameToDisplay,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = primaryAqua,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-
-                            Icon(
-                                imageVector = Icons.Outlined.ChevronRight,
-                                contentDescription = null,
-                                tint = primaryAqua,
-                                modifier = Modifier.size(16.dp)
-                            )
+                        val linkedUserTextColor = if (isDarkTheme) Color.White else Color.Black
+                        val linkedUserPillColor = if (isDarkTheme) {
+                            Color.White.copy(alpha = 0.10f)
+                        } else {
+                            primaryAqua.copy(alpha = 0.08f)
                         }
+                        val linkedUserBorderColor = if (isDarkTheme) {
+                            Color.White.copy(alpha = 0.20f)
+                        } else {
+                            primaryAqua.copy(alpha = 0.18f)
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(50.dp),
+                            color = linkedUserPillColor,
+                            border = BorderStroke(1.dp, linkedUserBorderColor)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                val avatarUrl = firstUser?.portfolioProfileImageUrl
+                                Box(
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .clickable(enabled = firstUser != null) {
+                                            firstUser?.let { onLinkedUserClick(it.id) }
+                                        }
+                                        .clip(CircleShape)
+                                        .background(Color.White),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (!avatarUrl.isNullOrBlank()) {
+                                        AsyncImage(
+                                            model = avatarUrl,
+                                            contentDescription = firstUser?.let { user ->
+                                                user.fullName.ifBlank { user.username }.ifBlank { "Linked User" }
+                                            } ?: "Linked User",
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                    }
+                                }
+
+                                val nameToDisplay = if (linkedPeopleCount > 2) {
+                                    "${firstUser?.fullName?.ifBlank { "@${firstUser.username}" } ?: "User"} +${linkedPeopleCount - 1} more"
+                                } else {
+                                    recentLinkedUsers.take(countToDisplay).map { user ->
+                                        user.fullName.ifBlank { "@${user.username}" }
+                                    }.filter { it.isNotBlank() }.joinToString(", ").ifBlank { "$linkedPeopleCount" }
+                                }
+
+                                Text(
+                                    text = nameToDisplay,
+                                    modifier = Modifier.clickable(enabled = firstUser != null) {
+                                        firstUser?.let { onLinkedUserClick(it.id) }
+                                    },
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = linkedUserTextColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+
+                                Icon(
+                                    imageVector = Icons.Outlined.ChevronRight,
+                                    contentDescription = null,
+                                    tint = linkedUserTextColor,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = "0",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                } else {
-                    Text(
-                        text = "0",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
             }
         }

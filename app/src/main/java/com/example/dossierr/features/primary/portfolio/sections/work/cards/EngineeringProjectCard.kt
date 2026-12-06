@@ -30,7 +30,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -348,7 +347,7 @@ fun EngineeringProjectCard(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp),
 
                 verticalArrangement =
                     Arrangement.spacedBy(
@@ -532,20 +531,12 @@ fun EngineeringProjectCard(
                 // Footer
                 // =================================================================
 
-                Spacer(
-                    modifier =
-                        Modifier.height(4.dp)
-                )
-
                 HorizontalDivider(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp, bottom = 2.dp),
                     thickness = 1.dp,
                     color = Color(0xFFF1F5F9)
-                )
-
-                Spacer(
-                    modifier =
-                        Modifier.height(2.dp)
                 )
 
                 Row(
@@ -556,12 +547,14 @@ fun EngineeringProjectCard(
                     // Left Footer Actions (Link + Bookmark)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         if (!workItem.workLink.isNullOrBlank()) {
-                            IconButton(
-                                onClick = onExternalLinkClick,
-                                modifier = Modifier.size(32.dp)
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable(onClick = onExternalLinkClick)
+                                    .padding(4.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Link,
@@ -573,9 +566,11 @@ fun EngineeringProjectCard(
                         }
 
                         var isBookmarked by remember { mutableStateOf(false) }
-                        IconButton(
-                            onClick = { isBookmarked = !isBookmarked },
-                            modifier = Modifier.size(32.dp)
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable { isBookmarked = !isBookmarked }
+                                .padding(4.dp)
                         ) {
                             Icon(
                                 imageVector = if (isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
@@ -589,7 +584,7 @@ fun EngineeringProjectCard(
                     // Right Footer Action (Like Button)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .clickable {
@@ -597,13 +592,13 @@ fun EngineeringProjectCard(
                                 likesCountState += if (isLikedState) 1 else -1
                                 onLikeClick()
                             }
-                            .padding(vertical = 4.dp, horizontal = 6.dp)
+                            .padding(vertical = 2.dp, horizontal = 4.dp)
                     ) {
                         Icon(
                             imageVector = if (isLikedState) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                             contentDescription = "Like",
                             tint = if (isLikedState) Color(0xFFE53935) else Color(0xFF64748B),
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                         Text(
                             text = likesCountState.toString(),

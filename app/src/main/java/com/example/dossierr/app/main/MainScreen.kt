@@ -14,6 +14,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.dossierr.app.navigation.MainNavGraph
 import com.example.dossierr.app.navigation.Routes
+import com.example.dossierr.features.primary.portfolio.navigation.PortfolioRoutes
 import com.example.dossierr.core.ui.components.AppBottomBar
 import com.example.dossierr.core.ui.components.AppTopBar
 import com.example.dossierr.features.primary.profile.components.LogoutConfirmationDialog
@@ -77,6 +78,13 @@ fun MainScreen(
     val isProfileScreen =
         currentRoute == Routes.PROFILE
     val isPortfolioScreen = currentRoute == Routes.PORTFOLIO
+    val isPortfolioFormScreen = currentRoute in setOf(
+        PortfolioRoutes.CREATE_EDUCATION,
+        PortfolioRoutes.EDIT_EDUCATION,
+        PortfolioRoutes.CREATE_WORK,
+        PortfolioRoutes.EDIT_WORK,
+        PortfolioRoutes.CERTIFICATE_FORM
+    )
     val isPublicPortfolio = currentRoute == Routes.PUBLIC_PORTFOLIO || currentRoute?.startsWith("public_portfolio") == true
     val isSearchScreen = currentRoute == Routes.SEARCH
 
@@ -98,14 +106,12 @@ fun MainScreen(
 
         topBar = {
             AnimatedVisibility(
-                visible = !isPublicPortfolio && !isSearchScreen && (!isPortfolioScreen || barsVisible),
+                visible = !isPublicPortfolio && !isSearchScreen && !isPortfolioScreen && !isProfileScreen && !isPortfolioFormScreen,
                 enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
                 exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut()
             ) {
                 AppTopBar(
                     showProfileMenu = isProfileScreen,
-                    showMessagesAction = currentRoute == Routes.HOME,
-                    onMessagesClick = { mainNavController.navigate(Routes.MESSAGES) },
                     onNotificationsClick = onNotificationsClick,
                     onProfileMenuClick = {
                         if (isProfileScreen) showProfileMenu = true
@@ -172,7 +178,8 @@ fun MainScreen(
             startDestination = startDestination,
             onHomeScrollDirectionChange = onScrollDirectionChange,
             onPortfolioScrollDirectionChange = onScrollDirectionChange,
-            onProfileAvatarSelected = profileAvatarViewModel::onAvatarSelected
+            onProfileAvatarSelected = profileAvatarViewModel::onAvatarSelected,
+            onProfileSettingsClick = { showProfileMenu = true }
         )
     }
 

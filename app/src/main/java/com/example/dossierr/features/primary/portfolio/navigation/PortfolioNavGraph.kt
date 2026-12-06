@@ -19,7 +19,8 @@ import com.example.dossierr.features.primary.portfolio.sections.work.create.Crea
 
 fun NavGraphBuilder.portfolioNavGraph(
     navController: NavHostController,
-    onScrollDirectionChange: (Boolean) -> Unit = {}
+    onScrollDirectionChange: (Boolean) -> Unit = {},
+    onUserSelected: (String) -> Unit = {}
 ) {
 
     // =================================================
@@ -32,6 +33,7 @@ fun NavGraphBuilder.portfolioNavGraph(
 
         PortfolioScreen(
             onScrollDirectionChange = onScrollDirectionChange,
+            onUserSelected = onUserSelected,
 
             // =================================================
             // Add Work

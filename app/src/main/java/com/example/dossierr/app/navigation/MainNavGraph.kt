@@ -36,7 +36,8 @@ fun MainNavGraph(
     startDestination: String = Routes.HOME,
     onHomeScrollDirectionChange: (Boolean) -> Unit = {},
     onPortfolioScrollDirectionChange: (Boolean) -> Unit = {},
-    onProfileAvatarSelected: (String) -> Unit = {}
+    onProfileAvatarSelected: (String) -> Unit = {},
+    onProfileSettingsClick: () -> Unit = {}
 ) {
 
     // =========================================================
@@ -366,7 +367,10 @@ fun MainNavGraph(
 
             portfolioNavGraph(
                 navController = navController,
-                onScrollDirectionChange = onPortfolioScrollDirectionChange
+                onScrollDirectionChange = onPortfolioScrollDirectionChange,
+                onUserSelected = { userId ->
+                    navController.navigate(Routes.publicPortfolio(userId))
+                }
             )
 
 
@@ -388,14 +392,17 @@ fun MainNavGraph(
             }
 
             // =================================================
-            // PROFILE
+          // PROFILE
             // =================================================
 
             composable(
                 route = Routes.PROFILE
             ) {
 
-                ProfileScreen(onProfileAvatarSelected = onProfileAvatarSelected)
+                ProfileScreen(
+                    onSettingsClick = onProfileSettingsClick,
+                    onProfileAvatarSelected = onProfileAvatarSelected
+                )
             }
         }
     }

@@ -46,6 +46,10 @@ interface UserRepository {
 
     suspend fun getLinkedPeopleCount(): Result<Int>
 
+    suspend fun getProfileLinkedPeopleCount(userId: String): Result<Int>
+
+    suspend fun unlinkProfileUser(targetUserId: String): Result<Unit>
+
     suspend fun getRecentLinkedUserAvatars(): Result<List<String>>
 
     suspend fun getRecentLinkedUsers(): Result<List<PublicUserSummary>>

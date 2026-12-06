@@ -121,25 +121,22 @@ fun ProfileScreen(
             else -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
+                    contentPadding = PaddingValues(top = 0.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     // Profile Header
                     item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                        ) {
-                            ProfileHeader(
-                                fullName = uiState.fullName,
-                                username = uiState.username,
-                                headline = uiState.headline,
-                                profession = uiState.profession,
-                                profileImageUrl = uiState.profileImageUrl,
-                                onAvatarClick = { showAvatarPicker = true }
-                            )
-                        }
+                        ProfileHeader(
+                            fullName = uiState.fullName,
+                            username = uiState.username,
+                            headline = uiState.headline,
+                            profession = uiState.profession,
+                            profileImageUrl = uiState.profileImageUrl,
+                            location = uiState.location,
+                            bio = uiState.bio,
+                            onAvatarClick = { showAvatarPicker = true },
+                            onSettingsClick = onSettingsClick
+                        )
                     }
 
                     // Network Metric Card

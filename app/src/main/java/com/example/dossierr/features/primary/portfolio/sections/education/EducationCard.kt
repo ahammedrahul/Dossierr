@@ -128,15 +128,20 @@ fun EducationCard(
 
                 // Custom Styled Dropdown Menu
                 MaterialTheme(
-                    shapes = MaterialTheme.shapes.copy(extraSmall = RoundedCornerShape(16.dp))
+                    colorScheme = MaterialTheme.colorScheme.copy(
+                        surface = if (isDarkTheme) Color.Black else Color.White,
+                        onSurface = if (isDarkTheme) Color.White else Color(0xFF1C1B1F)
+                    ),
+                    shapes = MaterialTheme.shapes.copy(extraSmall = RoundedCornerShape(12.dp))
                 ) {
                     DropdownMenu(
                         expanded = showMenu,
                         onDismissRequest = { showMenu = false },
                         offset = DpOffset(x = (-8).dp, y = 0.dp),
                         modifier = Modifier
-                            .background(MaterialTheme.colorScheme.surface)
-                            .padding(vertical = 4.dp, horizontal = 6.dp)
+                            .background(if (isDarkTheme) Color.Black else Color.White)
+                            .width(160.dp)
+                            .padding(vertical = 2.dp, horizontal = 4.dp)
                     ) {
                         // UPDATE ITEM
                         StyledMenuItem(
@@ -249,15 +254,15 @@ private fun StyledMenuItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(30.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .size(26.dp)
+                .clip(RoundedCornerShape(7.dp))
                 .background(iconBgColor),
             contentAlignment = Alignment.Center
         ) {
@@ -268,11 +273,11 @@ private fun StyledMenuItem(
                 modifier = Modifier.size(16.dp)
             )
         }
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = text,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
             color = textColor
         )
     }

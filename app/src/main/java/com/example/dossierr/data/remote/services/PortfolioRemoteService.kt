@@ -34,12 +34,14 @@ class PortfolioRemoteService @Inject constructor(
                 }
             ).decodeAs<Int>()
         }.getOrElse {
+            // Keep the legacy RPC as a compatibility fallback, but propagate
+            // its error so the caller can persist the updated count directly.
             runCatching {
                 postgrest.rpc(
                     function = "like_portfolio",
                     parameters = buildJsonObject { put("target_user_id", targetUserId) }
                 ).decodeAs<Int>()
-            }.getOrElse { -1 }
+            }.getOrElse { legacyError -> throw legacyError }
         }
     }
 

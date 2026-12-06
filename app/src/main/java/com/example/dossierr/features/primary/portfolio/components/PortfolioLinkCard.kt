@@ -21,8 +21,10 @@ import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.PeopleAlt
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,6 +32,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,6 +60,7 @@ fun PortfolioLinkCard(
     requestSent: Boolean = false,
     isSendingRequest: Boolean = false,
     onSendRequest: () -> Unit = {},
+    onUnlinkProfile: () -> Unit = {},
     onCardClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -67,6 +74,7 @@ fun PortfolioLinkCard(
     val primaryAqua = Color(0xFF0083B0)
 
     if (!isOwner) {
+        var showUnlinkConfirmation by remember { mutableStateOf(false) }
         val effectiveStatus = when {
             linkStatus == ProfileLinkStatus.LINKED -> ProfileLinkStatus.LINKED
             linkStatus == ProfileLinkStatus.LINKING || requestSent -> ProfileLinkStatus.LINKING
@@ -75,10 +83,10 @@ fun PortfolioLinkCard(
 
         val buttonColors = when (effectiveStatus) {
             ProfileLinkStatus.LINKED -> ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF10B981),
-                contentColor = Color.White,
-                disabledContainerColor = Color(0xFF10B981),
-                disabledContentColor = Color.White
+                containerColor = if (isDarkTheme) Color(0xFF4B5563) else Color(0xFFE5E7EB),
+                contentColor = if (isDarkTheme) Color.White else Color(0xFF374151),
+                disabledContainerColor = if (isDarkTheme) Color(0xFF4B5563) else Color(0xFFE5E7EB),
+                disabledContentColor = if (isDarkTheme) Color.White else Color(0xFF374151)
             )
             ProfileLinkStatus.LINKING -> ButtonDefaults.buttonColors(
                 containerColor = primaryAqua.copy(alpha = 0.15f),
@@ -96,8 +104,14 @@ fun PortfolioLinkCard(
 
         Button(
             modifier = modifier.fillMaxWidth(),
-            onClick = onSendRequest,
-            enabled = effectiveStatus == ProfileLinkStatus.NOT_LINKED && !isSendingRequest,
+            onClick = {
+                if (effectiveStatus == ProfileLinkStatus.LINKED) {
+                    showUnlinkConfirmation = true
+                } else if (effectiveStatus == ProfileLinkStatus.NOT_LINKED) {
+                    onSendRequest()
+                }
+            },
+            enabled = !isSendingRequest && effectiveStatus != ProfileLinkStatus.LINKING,
             shape = RoundedCornerShape(12.dp),
             colors = buttonColors
         ) {
@@ -107,19 +121,19 @@ fun PortfolioLinkCard(
                         .size(18.dp)
                         .padding(end = 6.dp),
                     strokeWidth = 2.dp,
-                    color = Color.White
+                    color = if (isDarkTheme) Color.White else Color(0xFF374151)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Linking...",
+                    text = "Updating...",
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
             } else {
-                val (icon, text) = when (effectiveStatus) {
-                    ProfileLinkStatus.LINKED -> Icons.Outlined.Check to "Linked"
-                    ProfileLinkStatus.LINKING -> Icons.Outlined.HourglassTop to "Linking"
-                    ProfileLinkStatus.NOT_LINKED -> Icons.Outlined.PersonAdd to "Send link request"
+                val (icon, text) = when {
+                    effectiveStatus == ProfileLinkStatus.LINKED -> Icons.Outlined.Check to "Linked"
+                    effectiveStatus == ProfileLinkStatus.LINKING -> Icons.Outlined.HourglassTop to "Linking"
+                    else -> Icons.Outlined.PersonAdd to "Send link request"
                 }
                 Icon(
                     imageVector = icon,
@@ -135,6 +149,39 @@ fun PortfolioLinkCard(
                     fontWeight = FontWeight.Bold
                 )
             }
+        }
+
+        if (showUnlinkConfirmation) {
+            AlertDialog(
+                onDismissRequest = { showUnlinkConfirmation = false },
+                title = {
+                    Text(
+                        text = "Unlink profile?",
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                text = {
+                    Text("Are you sure you want to unlink this profile? This will remove the link for both users.")
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !isSendingRequest,
+                        onClick = {
+                            showUnlinkConfirmation = false
+                            onUnlinkProfile()
+                        }
+                    ) {
+                        Text("Yes, unlink", color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showUnlinkConfirmation = false }) {
+                        Text("Cancel")
+                    }
+                },
+                shape = RoundedCornerShape(20.dp),
+                containerColor = MaterialTheme.colorScheme.surface
+            )
         }
         return
     }

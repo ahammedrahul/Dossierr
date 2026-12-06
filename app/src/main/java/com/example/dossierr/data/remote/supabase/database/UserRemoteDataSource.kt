@@ -11,6 +11,8 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.put
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import java.util.Locale
 import javax.inject.Inject
 
@@ -18,8 +20,15 @@ class UserRemoteDataSource @Inject constructor(
     private val supabaseClient: SupabaseClient
 ) {
 
+    @Serializable
+    private data class PortfolioImageDto(
+        @SerialName("portfolio_profile_image_url")
+        val portfolioProfileImageUrl: String? = null
+    )
+
     companion object {
         private const val USERS_TABLE = "users"
+        private const val PORTFOLIOS_TABLE = "portfolios"
     }
 
     // =================================================
@@ -116,13 +125,54 @@ class UserRemoteDataSource @Inject constructor(
     suspend fun getLinkedPeopleCount(): Int =
         supabaseClient.postgrest.rpc("get_linked_people_count").decodeAs<Int>()
 
+    suspend fun getProfileLinkedPeopleCount(userId: String): Int =
+        supabaseClient.postgrest.rpc(
+            function = "get_profile_linked_people_count",
+            parameters = buildJsonObject {
+                put("target_user_id", userId)
+            }
+        ).decodeAs<Int>()
+
+    suspend fun unlinkProfileUser(targetUserId: String) {
+        supabaseClient.postgrest.rpc(
+            function = "unlink_profile_user",
+            parameters = buildJsonObject {
+                put("target_user_id", targetUserId)
+            }
+        )
+    }
+
+    /** Checks accepted links in either direction for the signed-in user. */
+    suspend fun isLinkedToUser(targetUserId: String): Boolean =
+        supabaseClient.postgrest.rpc(
+            function = "is_profile_linked",
+            parameters = buildJsonObject {
+                put("target_user_id", targetUserId)
+            }
+        ).decodeAs<Boolean>()
+
     suspend fun getRecentLinkedUsers(): List<PublicUserDto> {
-        return runCatching {
+        val users = runCatching {
             supabaseClient.postgrest.rpc("get_recent_linked_users").decodeList<PublicUserDto>()
         }.getOrElse {
             runCatching {
                 getPortfolioRecommendations(2)
             }.getOrDefault(emptyList())
+        }
+
+        return users.map { user ->
+            val portfolioImageUrl = runCatching {
+                supabaseClient
+                    .from(PORTFOLIOS_TABLE)
+                    .select {
+                        filter { eq("user_id", user.id) }
+                        limit(1)
+                    }
+                    .decodeSingleOrNull<PortfolioImageDto>()
+                    ?.portfolioProfileImageUrl
+            }.getOrNull()
+
+            user.copy(portfolioProfileImageUrl = portfolioImageUrl)
         }
     }
 

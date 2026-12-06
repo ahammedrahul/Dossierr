@@ -318,7 +318,7 @@ class PortfolioViewModel @Inject constructor(
                             if (targetUserId == null) {
                                 userRepository.getLinkedPeopleCount().getOrDefault(0)
                             } else {
-                                0
+                                userRepository.getProfileLinkedPeopleCount(targetUserId).getOrDefault(0)
                             }
 
                         val recentLinkedUsers =
@@ -568,6 +568,34 @@ class PortfolioViewModel @Inject constructor(
                         it.copy(
                             isSendingLinkRequest = false,
                             linkRequestMessage = "Unable to send the link request. Please try again."
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    fun unlinkPortfolioUser(targetUserId: String) {
+        if (targetUserId.isBlank() || _uiState.value.isSendingLinkRequest) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSendingLinkRequest = true, linkRequestMessage = null) }
+            userRepository.unlinkProfileUser(targetUserId).fold(
+                onSuccess = {
+                    _uiState.update { state ->
+                        state.copy(
+                            isSendingLinkRequest = false,
+                            linkRequestSent = false,
+                            linkStatus = ProfileLinkStatus.NOT_LINKED,
+                            linkedPeopleCount = (state.linkedPeopleCount - 1).coerceAtLeast(0),
+                            linkRequestMessage = null
+                        )
+                    }
+                },
+                onFailure = {
+                    _uiState.update {
+                        it.copy(
+                            isSendingLinkRequest = false,
+                            linkRequestMessage = "Couldn't unlink this profile. Please try again."
                         )
                     }
                 }
@@ -914,9 +942,27 @@ class PortfolioViewModel @Inject constructor(
                     }
                 },
                 onFailure = {
-                    try {
-                        portfolioRepository.updatePortfolio(updatedPortfolio)
-                    } catch (_: Exception) {}
+                    portfolioRepository.updatePortfolio(updatedPortfolio).fold(
+                        onSuccess = { persistedPortfolio ->
+                            _uiState.update { current ->
+                                current.copy(
+                                    portfolio = persistedPortfolio,
+                                    isPortfolioLiked = shouldLike
+                                )
+                            }
+                        },
+                        onFailure = {
+                            // Keep the UI and local like state consistent when
+                            // neither the RPC nor the direct update succeeds.
+                            userRepository.setPortfolioLiked(currentPortfolio.id, !shouldLike)
+                            _uiState.update { current ->
+                                current.copy(
+                                    portfolio = currentPortfolio,
+                                    isPortfolioLiked = !shouldLike
+                                )
+                            }
+                        }
+                    )
                 }
             )
             if (shouldLike) {
